@@ -304,7 +304,7 @@ async function runTutorialHubSmoke(browser) {
   const videoSources = await page.locator('[data-testid="video-lessons-directory"] video source').evaluateAll(nodes => nodes.map(node => (node.getAttribute('src') || '').split('?')[0]));
   assert.deepEqual(videoSources, ['./assets/OpenRouter_API_Key_Tutorial_Circled.mp4', './assets/bill-splitter-operation-cantonese.mp4'], 'OpenRouter setup must precede the operation clip');
   const videoSourceUrls = await page.locator('[data-testid="video-lessons-directory"] video source').evaluateAll(nodes => nodes.map(node => node.getAttribute('src')));
-  assert.deepEqual(videoSourceUrls, ['./assets/OpenRouter_API_Key_Tutorial_Circled.mp4?v=20261103-1', './assets/bill-splitter-operation-cantonese.mp4?v=20261202-1']);
+  assert.deepEqual(videoSourceUrls, ['./assets/OpenRouter_API_Key_Tutorial_Circled.mp4?v=20261103-1', './assets/bill-splitter-operation-cantonese.mp4?v=20261210-1']);
   assert.equal(await page.getByTestId('manga-guide-card').locator('img').getAttribute('src'), './assets/bill-splitter-manga-guide.webp?v=20261124-1');
   const keyDescription = await page.locator('#openrouter-key-video p').innerText();
   assert.match(keyDescription, /OpenRouter API Key/);
