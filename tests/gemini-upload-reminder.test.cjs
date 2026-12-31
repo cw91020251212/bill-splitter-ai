@@ -16,10 +16,14 @@ function prompt(name) {
   return html.slice(from, end);
 }
 
-const coreZh = prompt('RECEIPT_JSON_IMPORT_PROMPT_ZH');
-const coreEn = prompt('RECEIPT_JSON_IMPORT_PROMPT_EN');
-const geminiFormatZh = prompt('GEMINI_RECEIPT_OUTPUT_FORMAT_ZH');
-const geminiFormatEn = prompt('GEMINI_RECEIPT_OUTPUT_FORMAT_EN');
+function promptText(name) {
+  return new Function(`return \`${prompt(name)}\`;`)();
+}
+
+const coreZh = promptText('RECEIPT_JSON_IMPORT_PROMPT_ZH');
+const coreEn = promptText('RECEIPT_JSON_IMPORT_PROMPT_EN');
+const geminiFormatZh = promptText('GEMINI_RECEIPT_OUTPUT_FORMAT_ZH');
+const geminiFormatEn = promptText('GEMINI_RECEIPT_OUTPUT_FORMAT_EN');
 assert.match(coreZh, /只回覆一個 Markdown JSON 程式碼區塊/);
 assert.match(coreEn, /reply with exactly one Markdown JSON code block/);
 assert.doesNotMatch(coreZh, /複製下方 JSON，返回分帳管家貼上/);
@@ -30,6 +34,10 @@ assert.match(geminiFormatZh, /區塊內只放完整 JSON 物件/);
 assert.match(geminiFormatEn, /Next: Copy the JSON below and paste it into Bill Splitter\./);
 assert.match(geminiFormatEn, /Then tap ‘Process this text’ to import it\./);
 assert.match(geminiFormatEn, /Put only the complete JSON object inside the code block/i);
+assert.match(geminiFormatZh, /3\. 結束[\s\S]*?後，另起一行逐字輸出/, 'the Chinese next-step line is explicitly required after the closing code fence');
+assert.ok(geminiFormatZh.includes('若回覆以 JSON 或程式碼圍欄結尾，即屬未完成'), 'the Chinese prompt rejects a reply that ends immediately after JSON');
+assert.ok(geminiFormatEn.includes('After the closing code fence, on a new separate line, write exactly:'), 'the English next-step line is explicitly required after the closing code fence');
+assert.ok(geminiFormatEn.includes('The reply is incomplete if it ends at the JSON object or the closing code fence.'), 'the English prompt rejects a reply that ends immediately after JSON');
 const reminderMatch = html.match(/const GEMINI_USER_UPLOAD_REMINDER = `([\s\S]*?)`;/);
 assert.ok(reminderMatch, 'the bilingual user reminder exists separately from the core prompts');
 const reminder = reminderMatch[1];

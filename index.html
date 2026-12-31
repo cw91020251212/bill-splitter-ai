@@ -352,8 +352,18 @@ Recognition rules:
 
 Format (keep every field; items may contain multiple entries, and adjustments must be [] when absent):
 {"items":[{"name":"拉麵","nameEn":"ramen","original":"ラーメン","ja":"","price":100,"qty":1,"totalQty":null,"unit":"bowl","total":100,"amountText":"100","amountUncertain":false}],"adjustments":[{"label":"消費税","kind":"tax","ratePercent":8,"amount":null,"baseAmount":null,"application":"separate","scope":"receipt","itemIndex":null,"order":0}],"taxTotal":null,"taxNote":"","currency":"JPY","date":"2026-03-14","receiptTotal":108}`;
-    const GEMINI_RECEIPT_OUTPUT_FORMAT_ZH = `輸出方式：有收據圖片時，依次輸出程式碼區塊前的一句下一步指示、唯一一個 Markdown JSON 程式碼區塊（以 \`\`\`json 開始、以 \`\`\` 結束），再輸出區塊後的一句下一步指示。區塊前只輸出：下一步：複製下方 JSON，返回分帳管家貼上。區塊內只放完整 JSON 物件；不要建立或要求下載附件。區塊後只輸出：貼上後，按「整理這段文字」匯入。除這兩句外，不要在區塊外加其他文字，不要分段或拆成多個程式碼區塊。`;
-    const GEMINI_RECEIPT_OUTPUT_FORMAT_EN = `Output format: When a receipt image is attached, reply in this order: one exact line before the code block, exactly one Markdown JSON code block (starting with \`\`\`json and ending with \`\`\`), then one exact line after the code block. Before it, write only: Next: Copy the JSON below and paste it into Bill Splitter. Put only the complete JSON object inside the code block. Do not create or request a downloadable attachment. After it, write only: Then tap ‘Process this text’ to import it. Do not add any other text outside the block, split the response, or use multiple code blocks.`;
+    const GEMINI_RECEIPT_OUTPUT_FORMAT_ZH = `輸出方式（有收據圖片時必須遵守）：
+整則回覆必須依次包含以下三部分；缺少任何一部分都算未完成。
+1. 程式碼區塊前，另起一行逐字輸出：下一步：複製下方 JSON，返回分帳管家貼上。
+2. 緊接著只輸出一個 Markdown JSON 程式碼區塊（以 \`\`\`json 開始、以 \`\`\` 結束）；區塊內只放完整 JSON 物件，不要建立或要求下載附件。
+3. 結束 \`\`\` 後，另起一行逐字輸出：貼上後，按「整理這段文字」匯入。
+若回覆以 JSON 或程式碼圍欄結尾，即屬未完成；第 3 部分必須出現在結束圍欄後。不要在區塊外加其他文字，不要分段或拆成多個程式碼區塊。`;
+    const GEMINI_RECEIPT_OUTPUT_FORMAT_EN = `Output format (mandatory when a receipt image is attached):
+The complete reply must contain all three parts below in order; omitting any part is incomplete.
+1. Before the code block, write exactly on a separate line: Next: Copy the JSON below and paste it into Bill Splitter.
+2. Immediately after, output exactly one Markdown JSON code block (starting with \`\`\`json and ending with \`\`\`); put only the complete JSON object inside the code block. Do not create or request a downloadable attachment.
+3. After the closing code fence, on a new separate line, write exactly: Then tap ‘Process this text’ to import it.
+The reply is incomplete if it ends at the JSON object or the closing code fence. The third part must appear after the closing code fence. Add no other text outside the block, do not split the reply, and do not use multiple code blocks.`;
     const GEMINI_USER_UPLOAD_REMINDER = `【給用家的小提醒】按「＋」上傳單據。
 
 
