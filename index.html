@@ -364,11 +364,11 @@ The complete reply must contain all three parts below in order; omitting any par
 2. Immediately after, output exactly one Markdown JSON code block (starting with \`\`\`json and ending with \`\`\`); put only the complete JSON object inside the code block. Do not create or request a downloadable attachment.
 3. After the closing code fence, on a new separate line, write exactly: Then tap ‘Process this text’ to import it.
 The reply is incomplete if it ends at the JSON object or the closing code fence. The third part must appear after the closing code fence. Add no other text outside the block, do not split the reply, and do not use multiple code blocks.`;
-    const GEMINI_USER_UPLOAD_REMINDER = `【給用家的小提醒】按「＋」上傳單據。
+    const GEMINI_USER_UPLOAD_REMINDER = `[Reminder for you] Tap “+” to upload the receipt.
 
 
 
-[Reminder for you] Tap “+” to upload the receipt.`;
+【給用家的小提醒】按「＋」上傳單據。`;
     const buildGeminiUserPrompt = (prompt, isEnglish) => `${prompt.replace(isEnglish ? /^Output format:[^\n]*/m : /^輸出方式：有收據圖片時[^\n]*/m, isEnglish ? GEMINI_RECEIPT_OUTPUT_FORMAT_EN : GEMINI_RECEIPT_OUTPUT_FORMAT_ZH)}\n\n\n\n${GEMINI_USER_UPLOAD_REMINDER}`;
     const recognitionModelLabel = modelId => {
       const value = String(modelId || '');

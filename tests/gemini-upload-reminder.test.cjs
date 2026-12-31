@@ -47,7 +47,7 @@ const buildGeminiUserPrompt = new Function('prompt', 'isEnglish', 'GEMINI_RECEIP
 
 assert.match(reminder, /按「＋」上傳單據/);
 assert.match(reminder, /Tap “\+” to upload the receipt/);
-assert.match(reminder, /單據。\n\n\n\n\[Reminder for you\]/, 'Chinese and English reminders have three blank lines between them');
+assert.match(reminder, /^\[Reminder for you\] Tap “\+” to upload the receipt\.\n\n\n\n【給用家的小提醒】按「＋」上傳單據。$/, 'English reminder comes first, followed by three blank lines and the Chinese reminder at the end');
 assert.equal(buildGeminiUserPrompt(coreZh, false, geminiFormatZh, geminiFormatEn, reminder), `${coreZh.replace(/^輸出方式：有收據圖片時[^\n]*/m, geminiFormatZh)}\n\n\n\n${reminder}`, 'Chinese Gemini prompt adds output guidance outside the unchanged general prompt');
 assert.equal(buildGeminiUserPrompt(coreEn, true, geminiFormatZh, geminiFormatEn, reminder), `${coreEn.replace(/^Output format:[^\n]*/m, geminiFormatEn)}\n\n\n\n${reminder}`, 'English Gemini prompt adds output guidance outside the unchanged general prompt');
 assert.ok(html.includes("const prompt = buildGeminiUserPrompt(uiLang === 'en' ? RECEIPT_JSON_IMPORT_PROMPT_EN : RECEIPT_JSON_IMPORT_PROMPT_ZH, uiLang === 'en');"), 'only the Gemini flow builds the prompt with the reminder');
