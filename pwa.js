@@ -40,7 +40,7 @@
     window.navigator.standalone === true;
 
   /* ---------------------------------------------------------- service worker */
-  var RELEASE_VERSION = 'v194-gemini-guide-20261231';
+  var RELEASE_VERSION = 'v195-three-methods-20261231';
   var waitingWorker = null;
   var registrationPromise = null;
   var reloadRequested = false;

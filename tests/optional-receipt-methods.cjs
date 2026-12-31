@@ -29,6 +29,8 @@ if (!['127.0.0.1', 'localhost'].includes(base.hostname)) {
     await page.goto(base.toString(), { waitUntil: 'networkidle', timeout: 60000 });
     await page.getByTestId('copy-prompt-open-google-ai').waitFor({ state: 'visible', timeout: 60000 });
 
+    assert.equal((await page.getByTestId('step-one-methods-intro').innerText()).trim(), '以下3種方法處理單據：', 'the original three-method introduction is restored');
+    assert.equal(await page.getByTestId('step-one-method-count').innerText(), '3', 'the original highlighted method count is restored');
     const photoToggle = page.getByTestId('toggle-photo-method');
     const manualToggle = page.getByTestId('toggle-manual-method');
     assert.equal(await photoToggle.getAttribute('aria-expanded'), 'false', 'photo/API method starts collapsed');

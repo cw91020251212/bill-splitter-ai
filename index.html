@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="分帳管家">
-  <link rel="manifest" href="./manifest.webmanifest?v=v194-gemini-guide-20261231">
+  <link rel="manifest" href="./manifest.webmanifest?v=v195-three-methods-20261231">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" sizes="180x180">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="icon" href="./icons/favicon-32.png" type="image/png" sizes="32x32">
@@ -142,13 +142,13 @@
     ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: #64748b; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=v194-gemini-guide-20261231">
-  <link rel="stylesheet" href="./tutorial.css?v=v194-gemini-guide-20261231">
+  <link rel="stylesheet" href="./theme.css?v=v195-three-methods-20261231">
+  <link rel="stylesheet" href="./tutorial.css?v=v195-three-methods-20261231">
   <!-- UI Refresh: visual-only layer. Remove this line to restore the original appearance. -->
-  <link rel="stylesheet" href="./ui-refresh.css?v=v194-gemini-guide-20261231">
+  <link rel="stylesheet" href="./ui-refresh.css?v=v195-three-methods-20261231">
   <!-- R157: on-device sensitive-data masking before receipt sharing. -->
-  <meta name="bill-app-release" content="v194-gemini-guide-20261231">
-  <script defer src="./pwa.js?v=v194-gemini-guide-20261231"></script>
+  <meta name="bill-app-release" content="v195-three-methods-20261231">
+  <script defer src="./pwa.js?v=v195-three-methods-20261231"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen">
   <div id="root"></div>
@@ -160,11 +160,11 @@
   <script src="./receipt-adjustments.js"></script>
   <script src="./share-config.js"></script>
   <script src="./bill-share-api.js?v=v107-code-focus-visible"></script>
-  <script src="./sync-diagnostics.js?v=v194-gemini-guide-20261231"></script>
-  <script src="./card-redaction.js?v=v194-gemini-guide-20261231"></script>
-  <script src="./card-share-review.js?v=v194-gemini-guide-20261231"></script>
+  <script src="./sync-diagnostics.js?v=v195-three-methods-20261231"></script>
+  <script src="./card-redaction.js?v=v195-three-methods-20261231"></script>
+  <script src="./card-share-review.js?v=v195-three-methods-20261231"></script>
   <script src="./exchange-rates.js?v=v90-cross-currency-settlement"></script>
-    <script src="./tutorial.js?v=v194-gemini-guide-20261231"></script>
+    <script src="./tutorial.js?v=v195-three-methods-20261231"></script>
   <script type="text/babel">
     const { useState, useRef, useEffect, useLayoutEffect, useMemo } = React;
     const tr = value => window.BillI18n.t(value);
@@ -5423,7 +5423,7 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
                   <span className="w-8 h-8 rounded-full bg-brand-100 border border-brand-500 text-brand-700 flex items-center justify-center font-bold">1</span>
                   <h2 className="text-2xl font-bold text-slate-800 tracking-tight">{bi('讀單據', 'Scan receipt')}</h2>
                 </div>
-                <p data-testid="step-one-methods-intro" className="step1-compact-copy text-sm text-slate-700 leading-5">{bi('先用 Gemini 讀取收據。', 'Start by reading the receipt with Gemini.')}</p>
+                <p data-testid="step-one-methods-intro" className="step1-compact-copy text-sm text-slate-700 leading-5 whitespace-nowrap">{bi(<>以下<span data-testid="step-one-method-count" className="step1-method-count">3</span>種方法處理單據：</>, 'Three ways to handle a bill:')}</p>
 
                 <Card data-testid="receipt-text-import" className="step1-option step1-method-panel border-slate-400 bg-white">
                   <span data-testid="method-badge-ai" aria-hidden="true" className="step1-method-badge">1</span>
