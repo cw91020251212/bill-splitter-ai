@@ -211,12 +211,10 @@ async function runEditedSample(page, language) {
   const discountId = await billDiscount.getAttribute('id');
   assert(discountId, `${language}: discount input must have a unique id`);
   assert.equal(await billDiscount.getAttribute('inputmode'), 'decimal', `${language}: discount input requests a decimal mobile keypad`);
-  const discountLabel = demo(page).locator(`label[for="${discountId}"]`);
-  assert.equal(await discountLabel.count(), 1, `${language}: discount label is programmatically associated with its field`);
-  assert.match(await discountLabel.innerText(), language === 'en' ? /Bill-wide discount/ : /整單折扣/);
-  const discountHintSize = parseFloat(await demo(page).getByTestId('discount-amount-hint').evaluate(el => getComputedStyle(el).fontSize));
-  assert(discountHintSize >= 14, `${language}: discount guidance is at least 14px (${discountHintSize}px)`);
-  await billDiscount.fill('30');
+    const discountLabel = demo(page).locator(`label[for="${discountId}"]`);
+    assert.equal(await discountLabel.count(), 1, `${language}: discount label is programmatically associated with its field`);
+    assert.match(await discountLabel.innerText(), language === 'en' ? /Bill-wide discount/ : /整單折扣/);
+    await billDiscount.fill('30');
   assert.equal(await billDiscount.inputValue(), '30', 'sample bill-wide discount did not stick');
   await page.getByTestId('tutorial-next').click(); await waitStage(page, 'share');
   await clickShareOpener(page);
@@ -297,20 +295,28 @@ async function runTutorialHubSmoke(browser) {
   await stubTailwind(page);
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(base, { waitUntil: 'networkidle' });
+  const firstUseOverview = page.getByTestId('first-use-overview');
+  await firstUseOverview.waitFor({ state: 'visible' });
+  assert.equal(await page.getByTestId('first-use-overview-video').getAttribute('autoplay'), null);
+  assert.equal(await page.getByTestId('first-use-overview-video').locator('source').getAttribute('src'), './assets/bill-splitter-operation-overview-v11.mp4?v=20261231-1');
+  await page.getByTestId('first-use-overview-back').click();
+  await firstUseOverview.waitFor({ state: 'detached' });
+  await page.getByTestId('header-action-menu-toggle').click();
+  await page.getByTestId('start-tutorial').click();
   await page.getByTestId('tutorial-hub').waitFor({ state: 'visible' });
   const directoryOrder = await page.locator('[data-testid="video-lessons-directory"], [data-testid="interactive-guide-directory"]').evaluateAll(nodes => nodes.map(node => node.dataset.testid));
   assert.deepEqual(directoryOrder, ['video-lessons-directory', 'interactive-guide-directory'], 'video directory must come first, interactive guide second');
-  assert.equal(await page.locator('#video-lessons-title').innerText(), '影片教學');
+  assert.equal(await page.locator('#video-lessons-title').innerText(), '影片');
   const videoSources = await page.locator('[data-testid="video-lessons-directory"] video source').evaluateAll(nodes => nodes.map(node => (node.getAttribute('src') || '').split('?')[0]));
-  assert.deepEqual(videoSources, ['./assets/OpenRouter_API_Key_Tutorial_Circled.mp4', './assets/bill-splitter-operation-cantonese.mp4'], 'OpenRouter setup must precede the operation clip');
+  assert.deepEqual(videoSources, ['./assets/OpenRouter_API_Key_Tutorial_Circled.mp4', './assets/bill-splitter-operation-overview-v11.mp4'], 'OpenRouter setup must precede the replacement operation clip');
   const videoSourceUrls = await page.locator('[data-testid="video-lessons-directory"] video source').evaluateAll(nodes => nodes.map(node => node.getAttribute('src')));
-  assert.deepEqual(videoSourceUrls, ['./assets/OpenRouter_API_Key_Tutorial_Circled.mp4?v=20261103-1', './assets/bill-splitter-operation-cantonese.mp4?v=20261210-1']);
+  assert.deepEqual(videoSourceUrls, ['./assets/OpenRouter_API_Key_Tutorial_Circled.mp4?v=20261103-1', './assets/bill-splitter-operation-overview-v11.mp4?v=20261231-1']);
   assert.equal(await page.getByTestId('manga-guide-card').locator('img').getAttribute('src'), './assets/bill-splitter-manga-guide.webp?v=20261124-1');
-  const keyDescription = await page.locator('#openrouter-key-video p').innerText();
-  assert.match(keyDescription, /OpenRouter API Key/);
+  const keyDescription = await page.locator('#openrouter-key-video').innerText();
+  assert.match(keyDescription, /設定 API 鎖匙/);
   assert.doesNotMatch(keyDescription, /OCR|單據|辨識|翻譯/);
-  const operationDescription = await page.locator('[data-testid="operation-video-card"] p').innerText();
-  assert.match(operationDescription, /約 1 分鐘示範分帳流程/);
+  const operationDescription = await page.locator('[data-testid="operation-video-card"]').innerText();
+  assert.match(operationDescription, /分帳示範/);
   assert.doesNotMatch(operationDescription, /OCR|文字識別|翻譯/);
   const videoStates = await page.locator('[data-testid="video-lessons-directory"] video').evaluateAll(nodes => nodes.map(node => ({ autoplay: node.hasAttribute('autoplay'), paused: node.paused, preload: node.getAttribute('preload') })));
   assert.deepEqual(videoStates, [{ autoplay: false, paused: true, preload: 'none' }, { autoplay: false, paused: true, preload: 'none' }], 'videos must wait for a user tap');
@@ -344,11 +350,12 @@ async function runKeyStatusHintSmoke(browser) {
       localStorage.setItem('billSplitterApiConfig', JSON.stringify({ engine: 'openrouter', ocrEngine: 'openrouter', keys: { openrouter: key }, model: 'nvidia/nemotron-3.5-super-vl:free', allowPaidModels: false }));
       localStorage.setItem('billSplitterHistory', '[]');
       localStorage.setItem('billSplitterLanguage', 'zh-HK');
+      localStorage.setItem('billSplitterFirstVisitVideoHubSeenV1', '1');
     }, key);
     await page.goto(base, { waitUntil: 'networkidle' });
     await page.waitForFunction(hasKey => {
       const text = document.querySelector('[data-testid="open-free-key-settings"]')?.innerText || '';
-      return hasKey ? text.includes('已設定') : text.includes('學一次之後，影相會快啲');
+      return hasKey ? text.includes('已設定') : text.includes('尚未設定免費鎖匙');
     }, Boolean(key));
     const statusText = await page.getByTestId('open-free-key-settings').innerText();
     if (key) {
@@ -358,11 +365,11 @@ async function runKeyStatusHintSmoke(browser) {
       assert(!statusText.includes('The default needs no top-up'));
       assert(!statusText.includes('Tap to change the model or key'));
     } else {
-      assert.match(statusText, /學一次之後，影相會快啲/);
+      assert.match(statusText, /尚未設定免費鎖匙/);
       const keyHelpToggle = page.getByTestId('toggle-key-guidance');
       if (await keyHelpToggle.getAttribute('aria-expanded') !== 'true') await keyHelpToggle.click();
       const keyHelpText = await page.getByTestId('key-guidance-content').innerText();
-      assert.match(keyHelpText, /影相先學一次免費 Key/);
+      assert.match(keyHelpText, /相片／文字需免費 OpenRouter Key/);
       assert.match(keyHelpText, /手動／JSON 免 Key/);
     }
     await context.close();

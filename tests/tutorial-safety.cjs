@@ -31,7 +31,9 @@ async function waitForTutorialButton(page) {
   });
   const firstVisitHub = page.getByTestId('tutorial-hub');
   if (await firstVisitHub.isVisible()) {
-    await page.getByTestId('skip-tutorials').click();
+    const firstUseOverview = page.getByTestId('first-use-overview');
+    if (await firstUseOverview.isVisible()) await firstUseOverview.getByTestId('first-use-overview-back').click();
+    else await page.getByTestId('skip-tutorials').click();
     await firstVisitHub.waitFor({ state: 'detached' });
   }
   const menuToggle = page.getByTestId('header-action-menu-toggle');

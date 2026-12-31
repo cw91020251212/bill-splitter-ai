@@ -1418,6 +1418,8 @@ Format (keep every field; items may contain multiple entries, and adjustments mu
       const [showHistory, setShowHistory] = useState(false);
       const [showSettings, setShowSettings] = useState(false);
       const [showTutorial, setShowTutorial] = useState(false);
+      const [showFirstUseOverview, setShowFirstUseOverview] = useState(false);
+      const leaveFirstUseOverview = () => { setShowFirstUseOverview(false); setShowTutorial(false); };
       const tutorialMenuOrigin = useRef(null);
       const [showHeaderMenu, setShowHeaderMenu] = useState(false);
       const headerActionRootRef = useRef(null);
@@ -1569,6 +1571,15 @@ Format (keep every field; items may contain multiple entries, and adjustments mu
       const [isOnline, setIsOnline] = useState(navigator.onLine);
 
       const [draftReady, setDraftReady] = useState(tutorialDemo);
+      useEffect(() => {
+        if (tutorialDemo || !draftReady || firstVisitPromptCheckedRef.current) return;
+        firstVisitPromptCheckedRef.current = true;
+        const firstVisit = firstVisitStateRef.current;
+        if (!firstVisit || firstVisit.seen || firstVisit.hasPriorUse) return;
+        setShowFirstUseOverview(true);
+        setShowTutorial(true);
+        try { localStorage.setItem('billSplitterFirstVisitVideoHubSeenV1', '1'); } catch (e) {}
+      }, [draftReady, tutorialDemo]);
       const [draftNotice, setDraftNotice] = useState('');
       const [draftSaveError, setDraftSaveError] = useState('');
       const [draftAssetStatus, setDraftAssetStatus] = useState('saved');
@@ -6244,7 +6255,18 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
 
             {showTutorial && (
               <div data-testid="tutorial-hub" className="space-y-5 animate-in fade-in duration-500">
-                <Card data-testid="tutorial-hub-intro" className="bg-gradient-to-br from-amber-50 to-white border-amber-500 shadow-sm">
+                {showFirstUseOverview && <Card data-testid="first-use-overview" className="space-y-3 border-brand-700 bg-white shadow-sm">
+                  <div>
+                    <h2 className="text-xl font-bold text-slate-800">{bi('第一次使用？先睇分帳流程', 'First time here? Watch the bill-splitting overview')}</h2>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-700">{bi('按播放，約 1 分鐘了解由單據到分帳結果的流程。影片完結後會自動返回工具。', 'Press play for a one-minute overview from receipt to split results. The app returns here when the video ends.')}</p>
+                  </div>
+                  <video data-testid="first-use-overview-video" controls playsInline preload="none" aria-label={bi('分帳流程總覽影片', 'Bill-splitting workflow overview')} onEnded={leaveFirstUseOverview} className="mx-auto block max-h-[56dvh] w-auto max-w-full rounded-xl bg-black">
+                    <source src="./assets/bill-splitter-operation-overview-v11.mp4?v=20261231-1" type="video/mp4" />
+                    {bi('你的瀏覽器未能播放 MP4 影片。', 'Your browser cannot play this MP4 video.')}
+                  </video>
+                  <Button data-testid="first-use-overview-back" variant="secondary" className="w-full border-slate-500" onClick={leaveFirstUseOverview}>{bi('返回使用', 'Back to app')}</Button>
+                </Card>}
+                <Card data-testid="tutorial-hub-intro" hidden={showFirstUseOverview} className="bg-gradient-to-br from-amber-50 to-white border-amber-500 shadow-sm">
                   <div className="flex items-start gap-3 mb-3">
                     <div className="w-10 h-10 bg-amber-500 text-white rounded-xl flex items-center justify-center shadow-sm shrink-0"><Icon path={icons.bookOpen} size={22}/></div>
                     <div>
@@ -6254,7 +6276,7 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
                   <Button data-testid="skip-tutorials" variant="secondary" className="w-full border-slate-500" onClick={() => setShowTutorial(false)}>{bi('返回使用', 'Back to app')}</Button>
                 </Card>
 
-                <section data-testid="video-lessons-directory" aria-labelledby="video-lessons-title" className="space-y-3">
+                <section data-testid="video-lessons-directory" hidden={showFirstUseOverview} aria-labelledby="video-lessons-title" className="space-y-3">
                   <Card className="p-0 overflow-hidden border-brand-600 bg-white shadow-sm">
                     <div className="px-5 pt-4 pb-3">
                       <h2 id="video-lessons-title" className="text-lg font-extrabold text-slate-800">{bi('影片', 'Videos')}</h2>
@@ -6270,8 +6292,8 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
 
                       <article data-testid="operation-video-card" className="rounded-xl border border-slate-400 bg-slate-50 p-3">
                         <h3 className="text-base font-bold text-slate-800">{bi('分帳示範', 'Bill splitting')}</h3>
-                        <video data-testid="tutorial-operation-video" controls playsInline preload="none" aria-label={bi('分帳操作廣東話示範短片', 'Cantonese bill-splitting tutorial video')} className="mx-auto block max-h-[56dvh] w-auto max-w-full rounded-xl bg-black">
-                          <source src="./assets/bill-splitter-operation-cantonese.mp4?v=20261210-1" type="video/mp4" />
+                        <video data-testid="tutorial-operation-video" controls playsInline preload="none" aria-label={bi('分帳流程總覽影片', 'Bill-splitting workflow overview')} className="mx-auto block max-h-[56dvh] w-auto max-w-full rounded-xl bg-black">
+                          <source src="./assets/bill-splitter-operation-overview-v11.mp4?v=20261231-1" type="video/mp4" />
                           {bi('你的瀏覽器未能播放 MP4 影片。', 'Your browser cannot play this MP4 video.')}
                         </video>
                       </article>
@@ -6286,7 +6308,7 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
                   </Card>
                 </section>
 
-                <section data-testid="interactive-guide-directory" aria-labelledby="interactive-guide-title">
+                <section data-testid="interactive-guide-directory" hidden={showFirstUseOverview} aria-labelledby="interactive-guide-title">
                   <Card className="border-slate-500 bg-white shadow-sm">
                     <h2 id="interactive-guide-title" className="text-lg font-extrabold text-slate-800">{bi('互動教學', 'Interactive guide')}</h2>
                     <Button data-testid="start-interactive-tutorial" className="host-primary w-full" onClick={() => {
