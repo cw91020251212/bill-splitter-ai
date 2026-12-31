@@ -76,7 +76,7 @@ const tailwindPlayCdn = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fi
       const openGemini = page.getByTestId('copy-prompt-open-google-ai');
       const pasteField = page.getByTestId('receipt-text-draft');
       await toggle.waitFor({ state: 'visible', timeout: 60000 });
-      assert.equal(await toggle.getAttribute('aria-expanded'), 'false', `${viewport.width}px: section starts collapsed`);
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'true', `${viewport.width}px: Gemini is expanded by default`);
       await openGemini.click();
       assert.equal(await toggle.getAttribute('aria-expanded'), 'true', `${viewport.width}px: tapping the copy/open button expands the full translation section`);
       await pasteField.waitFor({ state: 'visible' });
@@ -91,7 +91,6 @@ const tailwindPlayCdn = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fi
 
       await page.getByTestId('google-ai-guide-continue').click();
       assert.equal(await page.evaluate(() => window.__openedUrls.at(-1)?.[0]), 'https://gemini.google.com/app', `${viewport.width}px: Gemini still opens directly from the user's tap`);
-      const scrollBeforeReturn = await page.evaluate(() => window.scrollY);
       // Simulate Android/browser backgrounding and returning; this is not a real-device lifecycle test.
       await page.evaluate(() => window.__simulateVisibility('hidden'));
       await page.evaluate(() => window.__simulateVisibility('visible'));
@@ -99,7 +98,10 @@ const tailwindPlayCdn = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fi
       assert.equal(await pasteField.isVisible(), true, `${viewport.width}px: yellow paste field remains available after returning`);
       assert.equal(await pasteField.inputValue(), '', `${viewport.width}px: returning from Google AI does not place the prompt in the result field`);
       assert.equal(await page.getByTestId('submit-receipt-text').isEnabled(), true, `${viewport.width}px: return-to-clipboard action remains available`);
-      assert.equal(await page.evaluate(() => window.scrollY), scrollBeforeReturn, `${viewport.width}px: returning does not move the page away from its existing position`);
+      await page.waitForFunction(() => document.activeElement === document.querySelector('[data-testid="receipt-text-draft"]'));
+      assert.equal(await pasteField.evaluate(node => document.activeElement === node), true, `${viewport.width}px: returning focuses the answer field`);
+      assert.match(await pasteField.getAttribute('class'), /external-ai-action-target/, `${viewport.width}px: returning highlights the answer field`);
+      assert.equal(await page.getByTestId('external-ai-action-backdrop').evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(15, 23, 42, 0.46)', `${viewport.width}px: returning dims the rest of the app`);
       await pasteField.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await page.screenshot({ path: path.join(screenshotDir, `external-ai-empty-result-${viewport.width}x${viewport.height}.png`) });
       await page.evaluate(() => { window.__clipboardReadFails = true; });
@@ -114,6 +116,7 @@ const tailwindPlayCdn = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fi
         return draft?.data?.receiptTextDraft === expected;
       }, pastedReply);
       await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.getByTestId('toggle-photo-method').click();
       await page.getByTestId('receipt-camera').waitFor({ state: 'visible', timeout: 60000 });
       await pasteField.waitFor({ state: 'visible', timeout: 60000 });
       assert.equal(await toggle.getAttribute('aria-expanded'), 'true', `${viewport.width}px: translation section stays open after reload`);

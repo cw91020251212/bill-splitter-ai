@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
-const release = 'v193-overview-video-20261231';
+const release = 'v194-gemini-guide-20261231';
 
 function linearize(channel) {
   const value = channel / 255;
@@ -45,7 +45,6 @@ test('Google AI button keeps a green host-primary default without repainting eve
   const submit = buttonLine('data-testid="submit-receipt-text"');
   const camera = buttonLine('data-testid="receipt-camera"');
   const report = buttonLine('data-testid="calculate-split"');
-  const hint = line('data-testid="calculate-split-hint"');
   const menu = line('className="header-action-menu-trigger');
   assert.match(google, /variant="primary"/);
   assert.match(google, /\bhost-primary\b/);
@@ -55,24 +54,16 @@ test('Google AI button keeps a green host-primary default without repainting eve
   assert.match(submit, /\bhost-primary\b/);
   assert.match(camera, /\bhost-primary\b/);
   assert.match(report, /\bhost-primary\b/);
-  assert.match(hint, /\btext-white\b/);
-  assert.doesNotMatch(hint, /text-white\/95|textShadow:\s*'none'/);
   assert.match(menu, /\bgreen-action-dark\b/);
   const host = ruleBlock(css, '#root button.host-primary.green-action:not(.green-action-dark):not(:disabled) {');
   const hostSvg = ruleBlock(css, '#root button.host-primary.green-action:not(.green-action-dark):not(:disabled) svg');
   const light = ruleBlock(css, '#root main button.green-action:not(.host-primary):not(:disabled) {');
-  const hintRule = ruleBlock(css, '#root button.host-primary.green-action:not(:disabled) [data-testid="calculate-split-hint"]');
-  const disabledHint = ruleBlock(css, '#root button.green-action:disabled [data-testid="calculate-split-hint"]');
   assert.match(host, /color:\s*#fff\s*!important/);
   assert.match(host, /text-shadow:\s*0 1px 2px rgba\(0,\s*0,\s*0,\s*\.42\)\s*!important/);
   assert.doesNotMatch(host, /color:\s*#000/);
   assert.match(host, /background-color:\s*#0f6b42\s*!important/i);
   assert.doesNotMatch(css, /background-color:\s*#2f9d68\s*!important/);
   assert.match(hostSvg, /color:\s*#fff\s*!important/);
-  assert.match(hintRule, /color:\s*#fff\s*!important/);
-  assert.match(hintRule, /text-shadow:\s*0 1px 1px rgba\(0,\s*0,\s*0,\s*\.35\)\s*!important/);
-  assert.doesNotMatch(hintRule, /#123d2c/);
-  assert.match(disabledHint, /color:\s*#5c6560\s*!important/);
   assert.match(light, /background-image:\s*var\(--brand-action-gradient\)\s*!important/);
   assert.match(light, /background-color:\s*#0f6b42\s*!important/i);
   assert.match(light, /(?:^|\n)\s*color:\s*#fff\s*!important/);
@@ -118,11 +109,91 @@ test('Google AI copies the receipt prompt before opening Gemini and does not cla
   assert.ok(prompt.length > 400);
 });
 
-test('AI translation heading uses the requested copy and compact size with mobile wrapping', () => {
+test('Gemini guide starts hidden and only the large Gemini action opens it', () => {
+  const html = read('index.html');
+  const card = html.slice(html.indexOf('<Card data-testid="receipt-text-import"'), html.indexOf('</Card>', html.indexOf('<Card data-testid="receipt-text-import"')));
+  const button = card.split('\n').find(line => line.includes('data-testid="copy-prompt-open-google-ai"'));
+  const actionStart = html.indexOf('const copyPromptAndOpenGoogleAI = () => {');
+  const actionEnd = html.indexOf('const continueToGoogleAI =', actionStart);
+  const action = html.slice(actionStart, actionEnd);
+
+  assert.match(html, /const \[showGoogleAiGuide, setShowGoogleAiGuide\] = useState\(false\)/);
+  assert.match(button, /onClick=\{copyPromptAndOpenGoogleAI\}/);
+  assert.match(action, /setShowGoogleAiGuide\(true\)/);
+  assert.equal((html.match(/setShowGoogleAiGuide\(true\)/g) || []).length, 1, 'only the Gemini primary action should open the guide');
+  assert.doesNotMatch(card, /data-testid="external-ai-steps"/);
+  assert.doesNotMatch(card, /gemini-operation-guide\.webp/);
+});
+
+test('Gemini guide modal shows three separate large images before their small step captions', () => {
+  const html = read('index.html');
+  const guideStart = html.lastIndexOf('{showGoogleAiGuide &&');
+  const guideEnd = html.indexOf('{/* Header */}', guideStart);
+  const guide = html.slice(guideStart, guideEnd);
+  const importStart = html.indexOf('htmlFor="receipt-text-draft"');
+  const importEnd = html.indexOf('data-testid="choose-receipt-text-file"', importStart);
+  const importArea = html.slice(importStart, importEnd);
+  const imageIds = [1, 2, 3].map(step => `data-testid="google-ai-guide-image-${step}"`);
+  const captionIds = [1, 2, 3].map(step => `data-testid="google-ai-guide-step-${step}"`);
+  const expectedSources = [
+    './assets/gemini-step1-clean.webp',
+    './assets/gemini-step2-clean.webp',
+    './assets/gemini-step3-clean.webp'
+  ];
+  const imagePositions = imageIds.map(id => guide.indexOf(id));
+  const captionPositions = captionIds.map(id => guide.indexOf(id));
+
+  assert.match(guide, /role="dialog" aria-modal="true"/);
+  assert.match(guide, /^\{showGoogleAiGuide &&/);
+  assert.ok(imagePositions.every(position => position >= 0), 'all three screenshots should be inside the modal');
+  assert.ok(captionPositions.every(position => position >= 0), 'each screenshot should have a matching step caption');
+  assert.deepEqual([...imagePositions].sort((a, b) => a - b), imagePositions, 'screenshots should appear in step order');
+  for (let i = 0; i < 3; i++) {
+    assert.ok(imagePositions[i] < captionPositions[i], `step ${i + 1} image must precede its caption`);
+    const imageLine = guide.split('\n').find(line => line.includes(imageIds[i]));
+    assert.match(imageLine, new RegExp(`src="\\.\\/${expectedSources[i].replace('./', '')}"`));
+    assert.match(imageLine, /w-full/);
+  }
+  assert.match(guide, /google-ai-guide-step-1"[^>]*>[\s\S]*?1[\s\S]*?貼上提示詞/);
+  assert.match(guide, /google-ai-guide-step-2"[^>]*>[\s\S]*?2[\s\S]*?加入收據相片/);
+  assert.match(guide, /google-ai-guide-step-3"[^>]*>[\s\S]*?3[\s\S]*?複製 Gemini 的完整回答/);
+  const step1 = guide.slice(captionPositions[0], guide.indexOf('</figcaption>', captionPositions[0]));
+  const step2 = guide.slice(captionPositions[1], guide.indexOf('</figcaption>', captionPositions[1]));
+  assert.match(step1, /先不要送出/);
+  assert.match(step2, /選取收據相片，再送出/);
+  assert.match(guide, /google-ai-guide-continue/);
+  assert.match(guide, /google-ai-guide-cancel/);
+  assert.doesNotMatch(guide, /gemini-operation-guide\.webp/);
+  assert.match(importArea, /已從 Gemini 返回？請在此貼上完整回答/);
+  assert.match(importArea, /貼上 JSON、收據文字或 AI 結果/);
+  assert.match(importArea, /整理完成後，可到第 2 步加入收據相片，方便朋友查看/);
+});
+
+test('Gemini guide images use natural size and the old composite is not rendered', () => {
+  const html = read('index.html');
+  for (const step of [1, 2, 3]) {
+    const imageLine = html.split('\n').find(line => line.includes(`data-testid="google-ai-guide-image-${step}"`));
+    assert.ok(imageLine, `step ${step} image is present`);
+    assert.match(imageLine, /h-auto/);
+    assert.match(imageLine, /alt=/);
+  }
+  assert.doesNotMatch(html, /gemini-operation-guide\.webp/);
+});
+
+test('failed clipboard copy offers the complete prompt for manual copying', () => {
+  const html = read('index.html');
+  const guide = html.slice(html.indexOf('data-testid="google-ai-guide"'), html.indexOf('{/* Header */}'));
+  assert.match(guide, /googleAiCopyStatus === 'failed'/);
+  assert.match(guide, /data-testid="google-ai-manual-prompt"/);
+  assert.match(guide, /長按下方文字，選取全部並複製/);
+  assert.match(guide, /RECEIPT_JSON_IMPORT_PROMPT_EN : RECEIPT_JSON_IMPORT_PROMPT_ZH/);
+});
+
+test('Gemini receipt heading uses clear copy and compact size with mobile wrapping', () => {
   const index = read('index.html');
   const css = read('theme.css');
   const title = index.split('\n').find(row => row.includes('data-testid="receipt-text-import-title"'));
-  assert.match(title, /揾其他 AI 翻譯/);
+  assert.match(title, /用 Gemini 讀收據/);
   assert.match(title, /text-base/);
   assert.doesNotMatch(title, /text-sm|text-lg/);
   assert.match(css, /\[data-testid="receipt-text-import-title-row"\][\s\S]*?flex-wrap:\s*wrap/);
@@ -176,13 +247,14 @@ test('R186 cache epoch and R170 app version are consistent across the app pages'
   }
 });
 
-test('R146 white action labels, yellow icons, Google wordmark, and bold labels stay on the host', () => {
+test('R146 white action labels, yellow icons, Gemini copy, and bold labels stay on the host', () => {
   const index = read('index.html');
   const css = read('theme.css');
   const publish = index.split('\n').find(row => row.includes('<Button data-testid="publish-same-link-result"'));
   const updateIcon = index.split('\n').find(row => row.includes('更新結果'));
   const whatsapp = index.split('\n').find(row => row.includes('<Button data-testid="friend-whatsapp-share"'));
   const copy = index.split('\n').find(row => row.includes('<Button data-testid="copy-friend-share-link"'));
+  const geminiButton = index.split('\n').find(row => row.includes('data-testid="copy-prompt-open-google-ai"'));
   assert.match(updateIcon, /icons\.refresh/);
   assert.doesNotMatch(updateIcon, /icons\.share/);
   assert.match(whatsapp, /icons\.share/);
@@ -205,13 +277,8 @@ test('R146 white action labels, yellow icons, Google wordmark, and bold labels s
   assert.match(css, /\.gw-yellow[\s\S]*#FBBC05/);
   assert.match(css, /\.gw-green[\s\S]*#34A853/);
   assert.match(css, /text-shadow:[\s\S]*rgba\(255,\s*248,\s*220/);
-  assert.match(index, /className="gw gw-blue">G</);
-  assert.match(index, /className="gw gw-red">o</);
-  assert.match(index, /className="gw gw-yellow">o</);
-  assert.match(index, /className="gw gw-blue">g</);
-  assert.match(index, /className="gw gw-green">l</);
-  assert.match(index, /className="gw gw-red">e</);
-  assert.match(index, /className="gw gw-ai"> AI</);
+  assert.match(geminiButton, /開始用 Gemini 讀收據/);
+  assert.doesNotMatch(geminiButton, /className="gw/);
   assert.match(css, /#root button \{ font-weight: 700; \}/);
   assert.match(css, /#root \.step-nav button \{ font-weight: 600; \}/);
   assert.match(css, /#root button \.btn-aside \{ font-weight: 400; \}/);
@@ -228,7 +295,7 @@ test('R146 white action labels, yellow icons, Google wordmark, and bold labels s
   const copyClaim = index.split('\n').find(row => row.includes('<Button data-testid="copy-friend-claim-link"'));
   assert.match(shareClaim, /\bhost-primary\b/);
   assert.doesNotMatch(copyClaim, /\bhost-primary\b/);
-  assert.match(index, /產生連結並寄出/);
+  assert.match(index, /bi\('分享', 'Share'\)/);
   const shareLabel = ruleBlock(css, '#root button.host-primary.green-action[data-testid="open-claim-share-button"]:not(:disabled):not([data-testid="copy-prompt-open-google-ai"])');
   const shareIcon = ruleBlock(css, '#root button.host-primary.green-action[data-testid="open-claim-share-button"]:not(:disabled) svg');
   assert.match(shareLabel, /color:\s*#fff\s*!important/);

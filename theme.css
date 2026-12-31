@@ -951,9 +951,15 @@ body.bg-slate-50 { background: var(--page-grey); color: var(--ink); }
   background: rgba(15, 23, 42, .78) !important;
   cursor: default;
 }
+#root .external-ai-action-backdrop.is-paste-spotlight { background: rgba(15, 23, 42, .46) !important; pointer-events: none; }
 #root .external-ai-action-target {
   position: relative !important;
   z-index: 2147483001 !important;
+}
+#root main textarea[data-testid="receipt-text-draft"].external-ai-action-target {
+  background: #fff !important;
+  border: 3px solid #0f6b42 !important;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, .95), 0 0 0 8px rgba(15, 107, 66, .55) !important;
 }
 #root button.external-ai-action-target {
   outline: 4px solid #facc15 !important;

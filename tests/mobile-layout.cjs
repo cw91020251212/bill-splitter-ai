@@ -31,7 +31,7 @@ async function initialize(page) {
     localStorage.setItem('billSplitterHistory', '[]');
   });
   await page.goto(base.toString(), { waitUntil: 'networkidle', timeout: 60000 });
-  await page.getByTestId('receipt-camera').waitFor({ state: 'visible', timeout: 60000 });
+  await page.getByTestId('copy-prompt-open-google-ai').waitFor({ state: 'visible', timeout: 60000 });
 }
 
 async function assertNoOverflow(page, width, label) {
@@ -65,13 +65,44 @@ async function assertOriginalFirstStep(page, width, height) {
   assert.equal(navInfo.length, 4, `${label}: all four step buttons remain`);
   assert.deepEqual(navInfo.map(item => item.number), ['1', '2', '3', '4'], `${label}: every stage uses a plain numeral`);
   assert(navInfo.every(item => item.numberBorder === '0px' && item.numberRadius === '0px'), `${label}: numeral badges are removed (${JSON.stringify(navInfo)})`);
-  assert(navInfo.every(item => item.width >= 44 && item.height === 32 && item.pillRadius === '999px'), `${label}: four wide pill buttons remain clickable at 32px high (${JSON.stringify(navInfo)})`);
+  assert(navInfo.every((item, index) => item.width >= 44 && item.height >= 44 && item.pillRadius === '999px'), `${label}: four wide pill buttons retain 44px touch targets (${JSON.stringify(navInfo)})`);
   assert(navInfo.every((item, index) => item.inline && item.ariaLabel.includes(expectedAriaSteps[index])), `${label}: number and short label share a row while full labels remain accessible (${JSON.stringify(navInfo)})`);
   const progress = page.getByTestId('step-progress');
   assert.equal(await progress.isVisible(), true, `${label}: progress bar is visible above the step buttons`);
   assert.equal(await progress.getAttribute('aria-valuenow'), '1', `${label}: progress bar reports Step 1`);
   assert.equal(await progress.getAttribute('aria-valuemax'), '4', `${label}: progress bar reports four total stages`);
-  assert.equal(await page.getByTestId('app-version-label').innerText(), 'R163', `${label}: R163 is loaded`);
+  assert.equal(await page.getByTestId('app-version-label').innerText(), 'R170', `${label}: R170 is loaded`);
+
+  if (await page.getByTestId('toggle-photo-method').count()) {
+    const photoToggle = page.getByTestId('toggle-photo-method');
+    const manualToggle = page.getByTestId('toggle-manual-method');
+    const aiToggle = page.getByTestId('toggle-receipt-text-import');
+    assert.equal(await aiToggle.getAttribute('aria-expanded'), 'true', `${label}: Gemini is expanded by default`);
+    assert.equal(await page.getByTestId('receipt-text-draft').isVisible(), true, `${label}: the Gemini answer field is ready`);
+    assert.equal(await page.getByTestId('copy-prompt-open-google-ai').isVisible(), true, `${label}: the main Gemini action is visible`);
+    assert.equal(await page.getByTestId('google-ai-guide').isVisible().catch(() => false), false, `${label}: the guide waits for the main Gemini action`);
+    assert.equal(await photoToggle.getAttribute('aria-expanded'), 'false', `${label}: photo method starts collapsed`);
+    assert.equal(await manualToggle.getAttribute('aria-expanded'), 'false', `${label}: manual method starts collapsed`);
+    assert((await photoToggle.boundingBox()).height >= 44, `${label}: photo method has a 44px touch target`);
+    assert((await manualToggle.boundingBox()).height >= 44, `${label}: manual method has a 44px touch target`);
+    await assertNoOverflow(page, width, `${label} default first step`);
+
+    await photoToggle.click();
+    assert.equal(await page.getByTestId('receipt-camera').isVisible(), true, `${label}: camera remains available inside photo method 2`);
+    assert.equal(await page.getByTestId('receipt-upload').isVisible(), true, `${label}: photo selection remains available inside method 2`);
+    assert.equal(await page.getByTestId('open-free-key-settings').isVisible(), true, `${label}: the existing Key setup remains inside method 2`);
+    await assertNoOverflow(page, width, `${label} expanded photo method`);
+    await photoToggle.click();
+
+    await manualToggle.click();
+    assert.equal(await page.getByTestId('start-manual').isVisible(), true, `${label}: manual entry remains available inside method 3`);
+    await assertNoOverflow(page, width, `${label} expanded manual method`);
+    await manualToggle.click();
+    await assertNoOverflow(page, width, `${label} default first step restored`);
+    await page.screenshot({ path: path.join(outputDir, `step1-${width}x${height}.png`), fullPage: false });
+    console.log(`PASS updated Step 1 ${label}: Gemini default, collapsed optional methods, expandable photo/Key and manual paths`);
+    return;
+  }
 
   const keyCard = page.locator('.api-settings-card');
   assert.equal(await keyCard.isVisible(), true, `${label}: original Key status/action card is visible`);
@@ -179,6 +210,8 @@ async function assertOriginalFirstStep(page, width, height) {
 }
 
 async function assertKeyApplicationRoute(page) {
+  const photoToggle = page.getByTestId('toggle-photo-method');
+  if (await photoToggle.count() && await photoToggle.getAttribute('aria-expanded') !== 'true') await photoToggle.click();
   await page.getByTestId('open-free-key-settings').click();
   const keyLink = page.getByTestId('get-free-api-key');
   await keyLink.waitFor({ state: 'visible' });
@@ -186,13 +219,41 @@ async function assertKeyApplicationRoute(page) {
   assert.equal(await page.getByTestId('settings-key-video-link').isVisible(), true, 'the existing OpenRouter Key video link is available in Settings');
   await page.getByTestId('settings-key-video-link').click();
   await page.getByTestId('openrouter-video-card').waitFor({ state: 'visible' });
-  assert.match(await page.getByTestId('openrouter-video-card').innerText(), /示範申請及設定 OpenRouter API Key/);
+  assert.match(await page.getByTestId('openrouter-video-card').innerText(), /設定 API 鎖匙/);
   await page.getByTestId('header-back-button').click();
+  if (await photoToggle.count() && await photoToggle.getAttribute('aria-expanded') !== 'true') await photoToggle.click();
   await page.getByTestId('receipt-camera').waitFor({ state: 'visible' });
   console.log('PASS Key card → Settings → free Key application link and tutorial → return to app');
 }
 
 async function assertDisclosurePreferences(page) {
+  if (await page.getByTestId('toggle-photo-method').count()) {
+    const photoToggle = page.getByTestId('toggle-photo-method');
+    const manualToggle = page.getByTestId('toggle-manual-method');
+    const aiToggle = page.getByTestId('toggle-receipt-text-import');
+    assert.equal(await aiToggle.getAttribute('aria-expanded'), 'true', 'Gemini starts expanded');
+    assert.equal(await photoToggle.getAttribute('aria-expanded'), 'false', 'photo method starts collapsed');
+    assert.equal(await manualToggle.getAttribute('aria-expanded'), 'false', 'manual method starts collapsed');
+    await aiToggle.click();
+    assert.equal(await aiToggle.getAttribute('aria-expanded'), 'false', 'Gemini content can be collapsed');
+    await aiToggle.click();
+    await photoToggle.click();
+    const keyToggle = page.getByTestId('toggle-key-guidance');
+    assert.equal(await keyToggle.getAttribute('aria-expanded'), 'false', 'Key guidance remains independently collapsed');
+    await keyToggle.click();
+    assert.equal(await page.getByTestId('key-guidance-content').isVisible(), true, 'Key guidance opens within method 2');
+    const modelToggle = page.getByTestId('toggle-scan-model-description');
+    assert.equal(await modelToggle.getAttribute('aria-expanded'), 'false', 'model details remain independently collapsed');
+    await modelToggle.click();
+    assert.equal(await page.getByTestId('scan-model-description').isVisible(), true, 'model details can be opened on demand');
+    await photoToggle.click();
+    assert.equal(await photoToggle.getAttribute('aria-expanded'), 'false', 'collapsing method 2 hides its Key settings');
+    assert.equal(await manualToggle.getAttribute('aria-expanded'), 'false', 'method 3 remains independently collapsed');
+    await assertNoOverflow(page, page.viewportSize().width, 'updated mobile disclosure states');
+    console.log('PASS updated disclosures: Gemini open; photo, Key, model details and manual options open only on demand');
+    return;
+  }
+
   const keyToggle = page.getByTestId('toggle-key-guidance');
   const aiToggle = page.getByTestId('toggle-receipt-text-import');
   assert.equal(await keyToggle.getAttribute('aria-expanded'), 'false', 'Key options start compact');

@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="分帳管家">
-  <link rel="manifest" href="./manifest.webmanifest?v=v193-overview-video-20261231">
+  <link rel="manifest" href="./manifest.webmanifest?v=v194-gemini-guide-20261231">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" sizes="180x180">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="icon" href="./icons/favicon-32.png" type="image/png" sizes="32x32">
@@ -142,13 +142,13 @@
     ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: #64748b; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=v193-overview-video-20261231">
-  <link rel="stylesheet" href="./tutorial.css?v=v193-overview-video-20261231">
+  <link rel="stylesheet" href="./theme.css?v=v194-gemini-guide-20261231">
+  <link rel="stylesheet" href="./tutorial.css?v=v194-gemini-guide-20261231">
   <!-- UI Refresh: visual-only layer. Remove this line to restore the original appearance. -->
-  <link rel="stylesheet" href="./ui-refresh.css?v=v193-overview-video-20261231">
+  <link rel="stylesheet" href="./ui-refresh.css?v=v194-gemini-guide-20261231">
   <!-- R157: on-device sensitive-data masking before receipt sharing. -->
-  <meta name="bill-app-release" content="v193-overview-video-20261231">
-  <script defer src="./pwa.js?v=v193-overview-video-20261231"></script>
+  <meta name="bill-app-release" content="v194-gemini-guide-20261231">
+  <script defer src="./pwa.js?v=v194-gemini-guide-20261231"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen">
   <div id="root"></div>
@@ -160,11 +160,11 @@
   <script src="./receipt-adjustments.js"></script>
   <script src="./share-config.js"></script>
   <script src="./bill-share-api.js?v=v107-code-focus-visible"></script>
-  <script src="./sync-diagnostics.js?v=v193-overview-video-20261231"></script>
-  <script src="./card-redaction.js?v=v193-overview-video-20261231"></script>
-  <script src="./card-share-review.js?v=v193-overview-video-20261231"></script>
+  <script src="./sync-diagnostics.js?v=v194-gemini-guide-20261231"></script>
+  <script src="./card-redaction.js?v=v194-gemini-guide-20261231"></script>
+  <script src="./card-share-review.js?v=v194-gemini-guide-20261231"></script>
   <script src="./exchange-rates.js?v=v90-cross-currency-settlement"></script>
-    <script src="./tutorial.js?v=v193-overview-video-20261231"></script>
+    <script src="./tutorial.js?v=v194-gemini-guide-20261231"></script>
   <script type="text/babel">
     const { useState, useRef, useEffect, useLayoutEffect, useMemo } = React;
     const tr = value => window.BillI18n.t(value);
@@ -1320,6 +1320,8 @@ Format (keep every field; items may contain multiple entries, and adjustments mu
       const [googleAiClipboardPending, setGoogleAiClipboardPending] = useState(false);
       const [showGoogleAiGuide, setShowGoogleAiGuide] = useState(false);
       const [showExternalAiActionOverlay, setShowExternalAiActionOverlay] = useState(false);
+      const [showGoogleAiPasteSpotlight, setShowGoogleAiPasteSpotlight] = useState(false);
+      const googleAiReturnPendingRef = useRef(false);
       const externalAiActionHandledRef = useRef(false);
       const [googleAiCopyStatus, setGoogleAiCopyStatus] = useState('copied');
       const [lastImageData, setLastImageData] = useState([]);
@@ -1334,7 +1336,9 @@ Format (keep every field; items may contain multiple entries, and adjustments mu
       const friendShareImageBatchesRef = useRef(new WeakMap());
       const friendShareImageBatchSequenceRef = useRef(0);
       const [showImageActionMenu, setShowImageActionMenu] = useState(false);
-      const [showReceiptTextImport, setShowReceiptTextImport] = useState(() => readUiDisclosure('receipt-ai-import-r133', false));
+      const [showReceiptTextImport, setShowReceiptTextImport] = useState(() => readUiDisclosure('receipt-ai-import-r134', true));
+      const [showPhotoMethod, setShowPhotoMethod] = useState(tutorialDemo);
+      const [showManualMethod, setShowManualMethod] = useState(tutorialDemo);
       const [showKeyGuidance, setShowKeyGuidance] = useState(() => readUiDisclosure('key-guidance-r133', false));
       const [lastRecognitionModel, setLastRecognitionModel] = useState('');
       const isTextImportResult = lastRecognitionModel === 'local-json-import' || String(lastRecognitionModel || '').startsWith('text-input|');
@@ -1677,7 +1681,7 @@ Format (keep every field; items may contain multiple entries, and adjustments mu
             if (cancelled) return;
             setItems(restoredItems);
             setReceiptTextDraft(typeof data.receiptTextDraft === 'string' ? data.receiptTextDraft.slice(0, 200000) : '');
-            setShowReceiptTextImport(readUiDisclosure('receipt-ai-import-r133', data.showReceiptTextImport === true || Boolean(String(data.receiptTextDraft || '').trim())));
+            setShowReceiptTextImport(readUiDisclosure('receipt-ai-import-r134', true));
             setLegacyClaimReviewRequired(needsLegacyClaimReview);
             nextClaimItemIdRef.current = restoredNextClaimId;
             setNextClaimItemId(restoredNextClaimId);
@@ -1761,6 +1765,30 @@ Format (keep every field; items may contain multiple entries, and adjustments mu
         restore();
         return () => { cancelled = true; };
       }, []);
+
+      useEffect(() => {
+        if (tutorialDemo) return;
+        const onReturn = () => {
+          if (!googleAiReturnPendingRef.current || document.visibilityState !== 'visible') return;
+          googleAiReturnPendingRef.current = false;
+          setShowReceiptTextImport(true);
+          setShowGoogleAiPasteSpotlight(true);
+          window.setTimeout(() => {
+            const field = document.querySelector('[data-testid="receipt-text-draft"]');
+            if (!field || field.disabled) return;
+            field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            field.focus({ preventScroll: true });
+          }, 80);
+        };
+        document.addEventListener('visibilitychange', onReturn);
+        window.addEventListener('focus', onReturn);
+        window.addEventListener('pageshow', onReturn);
+        return () => {
+          document.removeEventListener('visibilitychange', onReturn);
+          window.removeEventListener('focus', onReturn);
+          window.removeEventListener('pageshow', onReturn);
+        };
+      }, [tutorialDemo]);
 
       useEffect(() => {
         if (tutorialDemo || !draftReady) return;
@@ -2903,7 +2931,7 @@ Format (keep every field; items may contain multiple entries, and adjustments mu
         restoredDraftAssetsRef.current = null;
         persistedDraftAssetRevisionRef.current = null;
         setStepError(''); setUploadError(''); setItems([]); nextClaimItemIdRef.current = 1; setNextClaimItemId(1); setFriendsReplies(''); setManualClaimsEnabled(false); setResults(null);
-        setReceiptTextDraft(''); setShowReceiptTextImport(readUiDisclosure('receipt-ai-import-r133', false)); setLegacyClaimReviewRequired(false);
+        setReceiptTextDraft(''); setShowReceiptTextImport(readUiDisclosure('receipt-ai-import-r134', true)); setLegacyClaimReviewRequired(false);
         setIsAnalyzing(false); setProgress(0); setProgressText('');
         setIsSaved(false); setLastImageData([]); setLastRecognitionModel(''); setTaxAmount(''); setDiscountAmount(''); setTaxNote(''); setReceiptAdjustmentDetails(null);
         setReceiptTotalCheck(null); setReceiptTotalAcknowledgement(''); setReceiptTotalReview(null);
@@ -3816,7 +3844,7 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
             setLastRecognitionModel(isTextInput
               ? (directJsonImport ? 'local-json-import' : `text-input|${recognizedModelId}`)
               : (usePaddleLocal ? `${LOCAL_PADDLE_MODEL_ID}|${recognizedModelId}` : recognizedModelId));
-            if (isTextInput) { setReceiptTextDraft(''); setShowReceiptTextImport(readUiDisclosure('receipt-ai-import-r133', false)); }
+            if (isTextInput) { setReceiptTextDraft(''); setShowReceiptTextImport(readUiDisclosure('receipt-ai-import-r134', true)); }
             openItemEditsRef.current = {};
             setOpenItemEdits({});
             setCurrency(parsedCurrency);
@@ -3882,12 +3910,14 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
       };
       const activateExternalAiAction = () => {
         if (tutorialDemo || isAnalyzing || externalAiActionHandledRef.current) return;
+        setShowGoogleAiPasteSpotlight(false);
         setShowExternalAiActionOverlay(true);
         focusExternalAiSubmit();
       };
       const submitReceiptTextImport = async () => {
         externalAiActionHandledRef.current = true;
         setShowExternalAiActionOverlay(false);
+        setShowGoogleAiPasteSpotlight(false);
         let text = String(receiptTextDraft || '').trim();
         if (!text) {
           text = '';
@@ -4389,7 +4419,7 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
       const copyPromptAndOpenGoogleAI = () => {
         if (tutorialDemo) return;
         setShowReceiptTextImport(true);
-        writeUiDisclosure('receipt-ai-import-r133', true);
+        writeUiDisclosure('receipt-ai-import-r134', true);
         const prompt = uiLang === 'en' ? RECEIPT_JSON_IMPORT_PROMPT_EN : RECEIPT_JSON_IMPORT_PROMPT_ZH;
         if (!String(receiptTextDraft || '').trim()) setGoogleAiClipboardPending(true);
         const clipboardPromise = startClipboardWrite(prompt);
@@ -4400,6 +4430,10 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
       };
       const continueToGoogleAI = () => {
         setShowGoogleAiGuide(false);
+        googleAiReturnPendingRef.current = true;
+        externalAiActionHandledRef.current = false;
+        setShowExternalAiActionOverlay(false);
+        setShowGoogleAiPasteSpotlight(false);
         window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
       };
       const renderTextImportReceiptAttachmentCard = (shareMode = false, remindBillPhoto = false) => (
@@ -5148,21 +5182,55 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
 
       return (
         <React.Fragment>
-          {showExternalAiActionOverlay && <div className="external-ai-action-backdrop" data-testid="external-ai-action-backdrop" aria-hidden="true" />}
-          {showGoogleAiGuide && <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-labelledby="google-ai-guide-title" data-testid="google-ai-guide">
-            <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-300 bg-white p-5 shadow-2xl">
-              <h2 id="google-ai-guide-title" className="text-xl font-extrabold text-slate-900">{googleAiCopyStatus === 'failed' ? bi('提示詞未能複製', 'The prompt was not copied') : googleAiCopyStatus === 'pending' ? bi('正在複製提示詞…', 'Copying the prompt…') : bi('提示詞已複製', 'Prompt copied')}</h2>
-              {googleAiCopyStatus === 'failed' && <p role="alert" className="mt-2 rounded-lg bg-amber-50 p-3 text-sm leading-relaxed text-amber-950">{bi('請返回重試。', 'Go back and retry.')}</p>}
-              <ol className="mt-3 list-decimal space-y-2 pl-6 text-sm leading-relaxed text-slate-700">
-                <li>{bi('在輸入欄按「貼上」、加入單據圖片並傳送。', 'Press “Paste” in the input box, add the bill photo, then press Send.')}</li>
-                <li>{bi('複製 Gemini 的完整回答，返回本頁。', 'Copy Gemini’s complete answer and return here.')}</li>
-                <li>{bi('按「整理這段文字」。', 'Press “Process this text”.')}</li>
-              </ol>
-              <div className="mt-5 flex gap-2">
-                <Button data-testid="google-ai-guide-cancel" variant="secondary" className="flex-1" onClick={() => setShowGoogleAiGuide(false)}>{bi('返回', 'Back')}</Button>
-                <Button data-testid="google-ai-guide-continue" variant="primary" className="host-primary flex-1" onClick={continueToGoogleAI}>{bi('下一步，前往 Gemini', 'Next: open Gemini')}</Button>
+          {(showExternalAiActionOverlay || showGoogleAiPasteSpotlight) && <div className={`external-ai-action-backdrop${showGoogleAiPasteSpotlight ? ' is-paste-spotlight' : ''}`} data-testid="external-ai-action-backdrop" aria-hidden="true" />}
+          {showGoogleAiGuide && <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/60 p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="google-ai-guide-title" data-testid="google-ai-guide">
+            <section className="flex w-full max-w-2xl max-h-[90dvh] flex-col overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-2xl">
+              <div className="shrink-0 border-b border-slate-200 px-3 py-3 sm:px-5">
+                <h2 id="google-ai-guide-title" className="text-lg font-extrabold text-slate-900">{googleAiCopyStatus === 'failed' ? bi('提示詞未能複製', 'The prompt was not copied') : googleAiCopyStatus === 'pending' ? bi('正在複製提示詞…', 'Copying the prompt…') : bi('提示詞已複製', 'Prompt copied')}</h2>
+                <p className="mt-1 text-sm leading-relaxed text-slate-700">{googleAiCopyStatus === 'failed' ? bi('請先手動複製提示詞，再前往 Gemini。', 'Copy the prompt manually before opening Gemini.') : bi('按「下一步：前往 Gemini」，再跟住以下三步操作。', 'Open Gemini next, then follow these three steps.')}</p>
+                {googleAiCopyStatus === 'failed' && <div className="mt-2 rounded-lg bg-amber-50 p-3 text-sm leading-relaxed text-amber-950"><p role="alert">{bi('長按下方文字，選取全部並複製。', 'Select all the text below and copy it manually.')}</p><textarea data-testid="google-ai-manual-prompt" aria-label={bi('手動複製提示詞', 'Prompt for manual copying')} readOnly rows={4} value={uiLang === 'en' ? RECEIPT_JSON_IMPORT_PROMPT_EN : RECEIPT_JSON_IMPORT_PROMPT_ZH} className="mt-2 w-full rounded border border-amber-400 bg-white p-2 text-sm text-slate-800" /></div>}
               </div>
-            </div>
+              <div data-testid="google-ai-guide-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-5">
+                <ol className="space-y-4">
+                  <li data-testid="google-ai-guide-item-1">
+                    <figure className="space-y-1.5">
+                      <div className="relative overflow-hidden rounded-xl border border-slate-300 bg-slate-100">
+                        <img data-testid="google-ai-guide-image-1" src="./assets/gemini-step1-clean.webp" alt="Gemini 對話畫面：貼上提示詞的位置" loading="lazy" decoding="async" className="block h-auto w-full" />
+                        <span aria-hidden="true" data-testid="google-ai-guide-callout-1" className="pointer-events-none absolute left-[22%] top-[28%] z-10 block w-[18%] rounded-full border-[3px] border-emerald-700 shadow-[0_0_0_2px_rgba(255,255,255,0.9)]" style={{ aspectRatio: '1 / 1' }} />
+                        <span aria-hidden="true" className="pointer-events-none absolute left-[21%] top-[23%] z-20 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-emerald-700 text-xs font-bold text-white shadow">1</span>
+                      </div>
+                      <figcaption data-testid="google-ai-guide-step-1" className="text-sm leading-relaxed text-slate-800"><span className="mr-1 font-bold text-emerald-800">1.</span>{bi('貼上提示詞：在 Gemini 對話欄長按，然後按「貼上」。', 'Paste the prompt: press and hold the Gemini input, then tap “Paste”.')}<span className="block pl-5 text-xs text-slate-600">{bi('提示詞會出現在對話欄，先不要送出。', 'The prompt will appear in the input. Do not send it yet.')}</span></figcaption>
+                    </figure>
+                  </li>
+                  <li data-testid="google-ai-guide-item-2">
+                    <figure className="space-y-1.5">
+                      <div className="relative overflow-hidden rounded-xl border border-slate-300 bg-slate-100">
+                        <img data-testid="google-ai-guide-image-2" src="./assets/gemini-step2-clean.webp" alt="Gemini 對話畫面：加入收據相片的加號" loading="lazy" decoding="async" className="block h-auto w-full" />
+                        <span aria-hidden="true" data-testid="google-ai-guide-callout-2" className="pointer-events-none absolute left-[13%] top-[81%] z-10 block w-[10%] rounded-full border-[3px] border-emerald-700 shadow-[0_0_0_2px_rgba(255,255,255,0.9)]" style={{ aspectRatio: '1 / 1' }} />
+                        <span aria-hidden="true" className="pointer-events-none absolute left-[11%] top-[77%] z-20 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-emerald-700 text-xs font-bold text-white shadow">2</span>
+                      </div>
+                      <figcaption data-testid="google-ai-guide-step-2" className="text-sm leading-relaxed text-slate-800"><span className="mr-1 font-bold text-emerald-800">2.</span>{bi('加入收據相片：按「＋」選取收據相片，再送出。', 'Add the receipt photo: tap “+” to select it, then send.')}<span className="block pl-5 text-xs text-slate-600">{bi('Gemini 會讀取相片中的收據內容。', 'Gemini will read the receipt in the photo.')}</span></figcaption>
+                    </figure>
+                  </li>
+                  <li data-testid="google-ai-guide-item-3">
+                    <figure className="space-y-1.5">
+                      <div className="relative overflow-hidden rounded-xl border border-slate-300 bg-slate-100">
+                        <img data-testid="google-ai-guide-image-3" src="./assets/gemini-step3-clean.webp" alt="Gemini 完整回答畫面：複製回答的圖示" loading="lazy" decoding="async" className="block h-auto w-full" />
+                        <span aria-hidden="true" data-testid="google-ai-guide-callout-3" className="pointer-events-none absolute left-[61%] top-[71%] z-10 block w-[12%] rounded-full border-[3px] border-emerald-700 shadow-[0_0_0_2px_rgba(255,255,255,0.9)]" style={{ aspectRatio: '1 / 1' }} />
+                        <span aria-hidden="true" className="pointer-events-none absolute left-[59%] top-[67%] z-20 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-emerald-700 text-xs font-bold text-white shadow">3</span>
+                      </div>
+                      <figcaption data-testid="google-ai-guide-step-3" className="text-sm leading-relaxed text-slate-800"><span className="mr-1 font-bold text-emerald-800">3.</span>{bi('複製 Gemini 的完整回答：按複製圖示。', 'Copy Gemini’s full answer: tap the copy icon.')}<span className="block pl-5 text-xs text-slate-600">{bi('返回分帳管家貼上，再按「整理這段文字」。', 'Return to Bill Splitter, paste it, then tap “Process this text”.')}</span></figcaption>
+                    </figure>
+                  </li>
+                </ol>
+              </div>
+              <div className="shrink-0 border-t border-slate-200 bg-white px-3 py-3 sm:px-5">
+                <div className="flex gap-2">
+                  <Button data-testid="google-ai-guide-cancel" variant="secondary" className="flex-1" onClick={() => setShowGoogleAiGuide(false)}>{bi('返回', 'Back')}</Button>
+                  <Button data-testid="google-ai-guide-continue" variant="primary" className="host-primary flex-1" onClick={continueToGoogleAI}>{bi('下一步：前往 Gemini', 'Next: open Gemini')}</Button>
+                </div>
+              </div>
+            </section>
           </div>}
           {/* Header */}
           <header className="app-header bg-white border-b border-slate-400 sticky top-0 z-20 shadow-sm backdrop-blur-md bg-white/90">
@@ -5355,39 +5423,35 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
                   <span className="w-8 h-8 rounded-full bg-brand-100 border border-brand-500 text-brand-700 flex items-center justify-center font-bold">1</span>
                   <h2 className="text-2xl font-bold text-slate-800 tracking-tight">{bi('讀單據', 'Scan receipt')}</h2>
                 </div>
-                <p data-testid="step-one-methods-intro" className="step1-compact-copy text-sm text-slate-700 leading-5 whitespace-nowrap">{bi(<>以下<span data-testid="step-one-method-count" className="step1-method-count">3</span>種方法處理單據：</>, 'Three ways to handle a bill:')}</p>
+                <p data-testid="step-one-methods-intro" className="step1-compact-copy text-sm text-slate-700 leading-5">{bi('先用 Gemini 讀取收據。', 'Start by reading the receipt with Gemini.')}</p>
 
                 <Card data-testid="receipt-text-import" className="step1-option step1-method-panel border-slate-400 bg-white">
                   <span data-testid="method-badge-ai" aria-hidden="true" className="step1-method-badge">1</span>
-                  <button type="button" data-testid="toggle-receipt-text-import" aria-controls="receipt-text-import-content" aria-expanded={showReceiptTextImport} onClick={() => { const nextOpen = !showReceiptTextImport; setShowReceiptTextImport(nextOpen); if (!tutorialDemo) writeUiDisclosure('receipt-ai-import-r133', nextOpen); }} className="relative -mx-5 w-[calc(100%+1.25rem)] sm:mx-0 sm:w-full min-h-[44px] flex items-center justify-between gap-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">
+                  <button type="button" data-testid="toggle-receipt-text-import" aria-controls="receipt-text-import-content" aria-expanded={showReceiptTextImport} onClick={() => { const nextOpen = !showReceiptTextImport; setShowReceiptTextImport(nextOpen); if (!tutorialDemo) writeUiDisclosure('receipt-ai-import-r134', nextOpen); }} className="relative -mx-5 w-[calc(100%+1.25rem)] sm:mx-0 sm:w-full min-h-[44px] flex items-center justify-between gap-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">
                       <span className="step1-method-copy min-w-0 flex-1">
                         <span data-testid="receipt-text-import-title-row" className="flex min-w-0 flex-nowrap items-baseline justify-between gap-0">
                           <span className="inline-flex shrink-0 items-center gap-1.5">
-                            <span data-testid="receipt-text-import-title" aria-label={bi('揾其他 AI 翻譯', 'Find other AI translation')} className="step1-compact-heading shrink-0 whitespace-nowrap text-base font-bold leading-tight text-slate-800">
-                              {bi('揾其他 AI 翻譯', 'Find other AI translation')}
+                            <span data-testid="receipt-text-import-title" aria-label={bi('用 Gemini 讀收據', 'Read the receipt with Gemini')} className="step1-compact-heading shrink-0 whitespace-nowrap text-base font-bold leading-tight text-slate-800">
+                              {bi('用 Gemini 讀收據', 'Read the receipt with Gemini')}
                             </span>
                           </span>
-                          <span data-testid="external-ai-provider-examples" aria-label={bi('Google AI 等', 'Google AI, etc.')} className="step1-compact-copy shrink-0 whitespace-nowrap text-right text-xs font-normal leading-tight text-slate-500">{bi('（Google AI 等）', '(Google AI, etc.)')}</span>
+                          <span data-testid="external-ai-provider-examples" aria-label="Google" className="step1-compact-copy shrink-0 whitespace-nowrap text-right text-xs font-normal leading-tight text-slate-500">Google</span>
                         </span>
-                        <span className="step1-compact-copy block mt-1 text-xs leading-relaxed text-slate-600">{bi('複製提示詞，附上單據，再貼回結果。', 'Copy the prompt, attach the bill, then paste the result back.')}</span>
-                      </span>
+                        <span className="step1-compact-copy block mt-1 text-xs leading-relaxed text-slate-600">{bi('按提示詞整理好收據資料後，可直接匯入，毋須 API 金鑰。', 'Import receipt details organized by Gemini without an API key.')}</span>
+                                      </span>
                       <span aria-hidden="true" data-testid="receipt-text-import-toggle-icon" data-direction={showReceiptTextImport ? 'up' : 'down'} className="absolute -top-5 right-0 z-10 sm:-right-4"><Icon path={showReceiptTextImport ? icons.chevronUp : icons.chevronDown} size={20} className="text-slate-600"/></span>
                     </button>
                     <div className="mt-4 space-y-3">
-                      <Button data-testid="copy-prompt-open-google-ai" variant="primary" className="host-primary w-full !text-sm" disabled={tutorialDemo || isAnalyzing} onClick={copyPromptAndOpenGoogleAI}><Icon path={icons.send} size={18}/><span className="google-ai-label"><span className="google-ai-lead">{bi('複製提示詞並開啟 ', 'Copy prompt & open ')}</span><span className="google-ai-brand"><span className="gw gw-blue">G</span><span className="gw gw-red">o</span><span className="gw gw-yellow">o</span><span className="gw gw-blue">g</span><span className="gw gw-green">l</span><span className="gw gw-red">e</span><span className="gw gw-ai"> AI</span></span></span></Button>
+                      <Button data-testid="copy-prompt-open-google-ai" variant="primary" className="host-primary w-full !text-sm" disabled={tutorialDemo || isAnalyzing} onClick={copyPromptAndOpenGoogleAI}><Icon path={icons.send} size={18}/>{bi('開始用 Gemini 讀收據', 'Start reading with Gemini')}</Button>
                     {showReceiptTextImport && (
                       <div id="receipt-text-import-content" data-testid="receipt-text-import-content" className="space-y-3">
                         <ChoiceDivider />
                         <div className="grid grid-cols-1 gap-2">
-                          <Button data-testid="copy-receipt-json-prompt" variant="outline" className="w-full border-slate-400 bg-white !text-sm" disabled={tutorialDemo || isAnalyzing} onClick={copyReceiptJsonImportPrompt}><Icon path={icons.copy} size={18}/>{bi('複製讀圖提示詞', 'Copy photo-reading prompt')}</Button>
+                          <Button data-testid="copy-receipt-json-prompt" variant="outline" className="w-full border-slate-400 bg-white !text-sm" disabled={tutorialDemo || isAnalyzing} onClick={copyReceiptJsonImportPrompt}><Icon path={icons.copy} size={18}/>{bi('複製收據辨認提示詞', 'Copy photo-reading prompt')}</Button>
                         </div>
-                        <ol data-testid="external-ai-steps" className="step1-compact-copy list-decimal space-y-1 rounded-lg border border-slate-300 bg-slate-50 p-3 pl-8 text-xs leading-relaxed text-slate-700">
-                          <li>{bi('開啟 Google AI，附上單據並送出。', 'Open Google AI, attach the bill, and send.')}</li>
-                          <li>{bi('把結果貼在下方，再按「整理」。', 'Paste the result below, then tap Process.')}</li>
-                          <li>{bi('第二步可加原圖，朋友可在連結查看。', 'Add the original in Step 2 for friends to view.')}</li>
-                        </ol>
-                        <label htmlFor="receipt-text-draft" className="step1-compact-copy block text-xs font-bold text-slate-700">{bi('貼上其他 AI 的 JSON 或文字', 'Paste JSON or text from another AI')}</label>
-                        <textarea id="receipt-text-draft" data-testid="receipt-text-draft" rows={5} maxLength={200000} value={receiptTextDraft} onPaste={activateExternalAiAction} onInput={event => { if (event.currentTarget.value.trim()) activateExternalAiAction(); }} onChange={event => { const value = event.target.value; setGoogleAiClipboardPending(false); setReceiptTextDraft(value); if (value.trim()) activateExternalAiAction(); else { externalAiActionHandledRef.current = false; setShowExternalAiActionOverlay(false); } }} disabled={tutorialDemo || isAnalyzing} placeholder={bi('貼上 JSON、收據文字或 AI 結果。', 'Paste JSON, receipt text, or AI output.')} className={`field-round w-full text-base text-slate-800 leading-relaxed shadow-none ${showExternalAiActionOverlay ? 'external-ai-action-target' : ''}`} />
+                        <label htmlFor="receipt-text-draft" className="step1-compact-copy block text-xs font-bold text-slate-700">{bi('已從 Gemini 返回？請在此貼上完整回答。', 'Back from Gemini? Paste the complete answer here')}</label>
+                        <p className="step1-compact-copy text-xs leading-relaxed text-slate-600">{bi('貼上後，按「整理這段文字」。整理完成後，可到第 2 步加入收據相片，方便朋友查看。', 'After pasting, tap “Process this text”. Once imported, add the receipt photo in Step 2 for friends to view.')}</p>
+                        <textarea id="receipt-text-draft" data-testid="receipt-text-draft" rows={5} maxLength={200000} value={receiptTextDraft} onPaste={activateExternalAiAction} onInput={event => { if (event.currentTarget.value.trim()) activateExternalAiAction(); }} onChange={event => { const value = event.target.value; setGoogleAiClipboardPending(false); setReceiptTextDraft(value); if (value.trim()) activateExternalAiAction(); else { externalAiActionHandledRef.current = false; setShowExternalAiActionOverlay(false); setShowGoogleAiPasteSpotlight(false); } }} disabled={tutorialDemo || isAnalyzing} placeholder={bi('貼上 JSON、收據文字或 AI 結果。', 'Paste JSON, receipt text, or AI output.')} className={`field-round w-full text-base text-slate-800 leading-relaxed shadow-none ${showExternalAiActionOverlay || showGoogleAiPasteSpotlight ? 'external-ai-action-target' : ''}`} />
                         <input ref={receiptTextFileInputRef} data-testid="receipt-text-file" type="file" accept=".txt,.md,.csv,.json,text/plain,text/csv,application/json" className="hidden" onChange={handleReceiptTextFileUpload} />
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <Button data-testid="choose-receipt-text-file" variant="secondary" className="!text-sm" disabled={tutorialDemo || isAnalyzing} onClick={() => receiptTextFileInputRef.current?.click()}><Icon path={icons.fileImage} size={18}/><span className="inline-flex items-baseline gap-0.5"><span>{bi('上載文字檔', 'Upload text file')}</span><span className="btn-aside">{bi('（≤1 MB）', '(≤1 MB)')}</span></span></Button>
@@ -5399,10 +5463,15 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
                     </div>
                 </Card>
 
-                <ChoiceDivider />
-
+                <div data-testid="entry-method-choice" className="space-y-3">
+                  {!isOnline && <p className="text-base text-amber-900 bg-amber-50 border border-amber-400 rounded-xl p-3">{bi('而家冇網絡：相片及一般文字要等連線；已整理成指定 JSON 的文字可離線匯入，亦可手動輸入。', 'No connection: photos and free-form text need a connection. Formatted JSON can still be imported offline, or enter items manually.')}</p>}
+                  <div data-testid="optional-methods" className="space-y-2">
+                    <p className="step1-compact-copy text-xs font-semibold text-slate-500">{bi('其他方法（可選）', 'Other methods (optional)')}</p>
+                    <button type="button" data-testid="toggle-photo-method" aria-controls="photo-method-content" aria-expanded={showPhotoMethod} onClick={() => setShowPhotoMethod(open => !open)} className="flex min-h-[44px] w-full items-center gap-3 rounded-xl border border-slate-300 bg-white px-3 py-2 text-left text-sm font-semibold text-slate-700">
+                      <span data-testid="method-badge-photo" aria-hidden="true" className="step1-method-badge">2</span><span className="flex-1">{bi('照片讀取（需 API Key）', 'Read photos (API key required)')}</span><Icon path={showPhotoMethod ? icons.chevronUp : icons.chevronDown} size={18}/>
+                    </button>
+                    {(showPhotoMethod || isAnalyzing) && <div id="photo-method-content" data-testid="photo-method-content" className="space-y-3">
                 <div className={`upload-dropzone step1-hero step1-method-panel w-full rounded-2xl border border-dashed flex flex-col text-center transition-all ${isAnalyzing ? 'is-analyzing border-brand-500 bg-brand-50 shadow-inner' : 'upload-dropzone-compact items-center justify-center border-slate-500 bg-white hover:border-brand-500 hover:bg-slate-50 shadow-sm'}`}>
-                  <span data-testid="method-badge-photo" aria-hidden="true" className="step1-method-badge">2</span>
                   <input data-testid="receipt-ocr-file-input" type="file" multiple className="hidden" ref={fileInputRef} onChange={handleFileUpload} />
                   <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" ref={cameraInputRef} onChange={handleFileUpload} />
 
@@ -5469,9 +5538,7 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
                   )}
                 </div>
 
-                {!isOnline && <p className="text-base text-amber-900 bg-amber-50 border border-amber-400 rounded-xl p-3">{bi('而家冇網絡：相片及一般文字要等連線；已整理成指定 JSON 的文字可離線匯入，亦可手動輸入。', 'No connection: photos and free-form text need a connection. Formatted JSON can still be imported offline, or enter items manually.')}</p>}
-
-                <Card className="api-settings-card bg-gradient-to-br from-brand-50 to-white border-brand-500">
+                {showPhotoMethod && <Card className="api-settings-card bg-gradient-to-br from-brand-50 to-white border-brand-500">
                   <div className="flex items-stretch gap-2">
                     <button
                       type="button"
@@ -5536,12 +5603,15 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
                       {renderModelDescriptionDisclosure('scan', showScanModelDescription, setModelDescriptionVisibility)}
                     </div>
                   </div>}
-                </Card>
-
-                <div data-testid="entry-method-choice" className="text-center py-2">
-                  <ChoiceDivider />
-                  <Button data-testid="start-manual" variant="secondary" className="step1-method-panel step1-manual-method w-full mt-4 border-slate-500 !text-sm" onClick={startManualEntry}><span data-testid="method-badge-manual" aria-hidden="true" className="step1-method-badge">3</span>{bi('手動輸入項目', 'Enter items manually')}<Icon path={icons.arrowRight} size={18}/></Button>
-                  <p className="step1-compact-copy text-sm text-slate-600 mt-2 leading-relaxed">{bi('讀唔到？手動輸入。', 'Could not scan? Enter items manually.')}</p>
+                </Card>}
+                    </div>}
+                    <button type="button" data-testid="toggle-manual-method" aria-controls="manual-method-content" aria-expanded={showManualMethod} onClick={() => setShowManualMethod(open => !open)} className="flex min-h-[44px] w-full items-center gap-3 rounded-xl border border-slate-300 bg-white px-3 py-2 text-left text-sm font-semibold text-slate-700">
+                      <span data-testid="method-badge-manual" aria-hidden="true" className="step1-method-badge">3</span><span className="flex-1">{bi('手動輸入', 'Enter manually')}</span><Icon path={showManualMethod ? icons.chevronUp : icons.chevronDown} size={18}/>
+                    </button>
+                    {showManualMethod && <div id="manual-method-content" data-testid="manual-method-content">
+                      <Button data-testid="start-manual" variant="secondary" className="w-full border-slate-500 !text-sm" onClick={startManualEntry}>{bi('手動輸入項目', 'Enter items manually')}<Icon path={icons.arrowRight} size={18}/></Button>
+                    </div>}
+                  </div>
                 </div>
               </div>
             )}
