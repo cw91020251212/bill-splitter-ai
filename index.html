@@ -4430,7 +4430,7 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
       };
 
       const copyReceiptJsonImportPrompt = () => copyToClipboard(
-        uiLang === 'en' ? RECEIPT_JSON_IMPORT_PROMPT_EN : RECEIPT_JSON_IMPORT_PROMPT_ZH,
+        buildGeminiUserPrompt(uiLang === 'en' ? RECEIPT_JSON_IMPORT_PROMPT_EN : RECEIPT_JSON_IMPORT_PROMPT_ZH, uiLang === 'en'),
         bi('讀圖提示詞', 'image-reading prompt'),
         bi('✅ 提示詞已複製；要求輸出單一 JSON 區塊，方便一鍵複製。', '✅ Prompt copied; it requests one JSON code block with a one-click Copy button.')
       );

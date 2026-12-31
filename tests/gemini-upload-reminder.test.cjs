@@ -52,7 +52,7 @@ assert.equal(buildGeminiUserPrompt(coreZh, false, geminiFormatZh, geminiFormatEn
 assert.equal(buildGeminiUserPrompt(coreEn, true, geminiFormatZh, geminiFormatEn, reminder), `${coreEn.replace(/^Output format:[^\n]*/m, geminiFormatEn)}\n\n\n\n${reminder}`, 'English Gemini prompt adds output guidance outside the unchanged general prompt');
 assert.ok(html.includes("const prompt = buildGeminiUserPrompt(uiLang === 'en' ? RECEIPT_JSON_IMPORT_PROMPT_EN : RECEIPT_JSON_IMPORT_PROMPT_ZH, uiLang === 'en');"), 'only the Gemini flow builds the prompt with the reminder');
 assert.ok(html.includes("value={buildGeminiUserPrompt(uiLang === 'en' ? RECEIPT_JSON_IMPORT_PROMPT_EN : RECEIPT_JSON_IMPORT_PROMPT_ZH, uiLang === 'en')}") , 'manual copy fallback includes the same reminder');
-assert.match(html, /uiLang === 'en' \? RECEIPT_JSON_IMPORT_PROMPT_EN : RECEIPT_JSON_IMPORT_PROMPT_ZH,[\s\S]{0,200}讀圖提示詞/, 'the separate copy-only prompt action still uses the unchanged core prompt');
+assert.match(html, /const copyReceiptJsonImportPrompt = \(\) => copyToClipboard\(\s*buildGeminiUserPrompt\(uiLang === 'en' \? RECEIPT_JSON_IMPORT_PROMPT_EN : RECEIPT_JSON_IMPORT_PROMPT_ZH, uiLang === 'en'\)/, 'the copy-only button in the Gemini section copies the same complete prompt');
 const json = JSON.stringify({ items: [{ name: '測試項目', total: 12 }], currency: 'HKD' });
 const wrappedReply = `Next: Copy the JSON below.\n\n\`\`\`json\n${json}\n\`\`\`\n\nThen tap Process this text.`;
 assert.deepEqual(receipt.extractPayload(wrappedReply).items, [{ name: '測試項目', total: 12 }], 'import still extracts JSON when Gemini adds the requested guidance around the code block');
