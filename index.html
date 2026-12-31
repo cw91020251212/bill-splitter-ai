@@ -352,6 +352,14 @@ Recognition rules:
 
 Format (keep every field; items may contain multiple entries, and adjustments must be [] when absent):
 {"items":[{"name":"拉麵","nameEn":"ramen","original":"ラーメン","ja":"","price":100,"qty":1,"totalQty":null,"unit":"bowl","total":100,"amountText":"100","amountUncertain":false}],"adjustments":[{"label":"消費税","kind":"tax","ratePercent":8,"amount":null,"baseAmount":null,"application":"separate","scope":"receipt","itemIndex":null,"order":0}],"taxTotal":null,"taxNote":"","currency":"JPY","date":"2026-03-14","receiptTotal":108}`;
+    const GEMINI_RECEIPT_OUTPUT_FORMAT_ZH = `輸出方式：有收據圖片時，依次輸出程式碼區塊前的一句下一步指示、唯一一個 Markdown JSON 程式碼區塊（以 \`\`\`json 開始、以 \`\`\` 結束），再輸出區塊後的一句下一步指示。區塊前只輸出：下一步：複製下方 JSON，返回分帳管家貼上。區塊內只放完整 JSON 物件；不要建立或要求下載附件。區塊後只輸出：貼上後，按「整理這段文字」匯入。除這兩句外，不要在區塊外加其他文字，不要分段或拆成多個程式碼區塊。`;
+    const GEMINI_RECEIPT_OUTPUT_FORMAT_EN = `Output format: When a receipt image is attached, reply in this order: one exact line before the code block, exactly one Markdown JSON code block (starting with \`\`\`json and ending with \`\`\`), then one exact line after the code block. Before it, write only: Next: Copy the JSON below and paste it into Bill Splitter. Put only the complete JSON object inside the code block. Do not create or request a downloadable attachment. After it, write only: Then tap ‘Process this text’ to import it. Do not add any other text outside the block, split the response, or use multiple code blocks.`;
+    const GEMINI_USER_UPLOAD_REMINDER = `【給用家的小提醒】按「＋」上傳單據。
+
+
+
+[Reminder for you] Tap “+” to upload the receipt.`;
+    const buildGeminiUserPrompt = (prompt, isEnglish) => `${prompt.replace(isEnglish ? /^Output format:[^\n]*/m : /^輸出方式：有收據圖片時[^\n]*/m, isEnglish ? GEMINI_RECEIPT_OUTPUT_FORMAT_EN : GEMINI_RECEIPT_OUTPUT_FORMAT_ZH)}\n\n\n\n${GEMINI_USER_UPLOAD_REMINDER}`;
     const recognitionModelLabel = modelId => {
       const value = String(modelId || '');
       if (value === 'local-json-import') return bi('上次：JSON 檔（本機匯入）', 'Previous input: text JSON (local import)');
@@ -4420,7 +4428,7 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
         if (tutorialDemo) return;
         setShowReceiptTextImport(true);
         writeUiDisclosure('receipt-ai-import-r134', true);
-        const prompt = uiLang === 'en' ? RECEIPT_JSON_IMPORT_PROMPT_EN : RECEIPT_JSON_IMPORT_PROMPT_ZH;
+        const prompt = buildGeminiUserPrompt(uiLang === 'en' ? RECEIPT_JSON_IMPORT_PROMPT_EN : RECEIPT_JSON_IMPORT_PROMPT_ZH, uiLang === 'en');
         if (!String(receiptTextDraft || '').trim()) setGoogleAiClipboardPending(true);
         const clipboardPromise = startClipboardWrite(prompt);
         const copiedSync = copyTextForGoogleAI(prompt);
@@ -5188,7 +5196,7 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
               <div className="shrink-0 border-b border-slate-200 px-3 py-3 sm:px-5">
                 <h2 id="google-ai-guide-title" className="text-lg font-extrabold text-slate-900">{googleAiCopyStatus === 'failed' ? bi('提示詞未能複製', 'The prompt was not copied') : googleAiCopyStatus === 'pending' ? bi('正在複製提示詞…', 'Copying the prompt…') : bi('提示詞已複製', 'Prompt copied')}</h2>
                 <p className="mt-1 text-sm leading-relaxed text-slate-700">{googleAiCopyStatus === 'failed' ? bi('請先手動複製提示詞，再前往 Gemini。', 'Copy the prompt manually before opening Gemini.') : bi('按「下一步：前往 Gemini」，再跟住以下三步操作。', 'Open Gemini next, then follow these three steps.')}</p>
-                {googleAiCopyStatus === 'failed' && <div className="mt-2 rounded-lg bg-amber-50 p-3 text-sm leading-relaxed text-amber-950"><p role="alert">{bi('長按下方文字，選取全部並複製。', 'Select all the text below and copy it manually.')}</p><textarea data-testid="google-ai-manual-prompt" aria-label={bi('手動複製提示詞', 'Prompt for manual copying')} readOnly rows={4} value={uiLang === 'en' ? RECEIPT_JSON_IMPORT_PROMPT_EN : RECEIPT_JSON_IMPORT_PROMPT_ZH} className="mt-2 w-full rounded border border-amber-400 bg-white p-2 text-sm text-slate-800" /></div>}
+                {googleAiCopyStatus === 'failed' && <div className="mt-2 rounded-lg bg-amber-50 p-3 text-sm leading-relaxed text-amber-950"><p role="alert">{bi('長按下方文字，選取全部並複製。', 'Select all the text below and copy it manually.')}</p><textarea data-testid="google-ai-manual-prompt" aria-label={bi('手動複製提示詞', 'Prompt for manual copying')} readOnly rows={4} value={buildGeminiUserPrompt(uiLang === 'en' ? RECEIPT_JSON_IMPORT_PROMPT_EN : RECEIPT_JSON_IMPORT_PROMPT_ZH, uiLang === 'en')} className="mt-2 w-full rounded border border-amber-400 bg-white p-2 text-sm text-slate-800" /></div>}
               </div>
               <div data-testid="google-ai-guide-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-5">
                 <ol className="space-y-4">
