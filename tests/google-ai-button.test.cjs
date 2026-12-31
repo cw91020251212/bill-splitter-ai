@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
-const release = 'v192-real-demo-20261210';
+const release = 'v193-overview-video-20261231';
 
 function linearize(channel) {
   const value = channel / 255;

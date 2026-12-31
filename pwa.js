@@ -40,7 +40,7 @@
     window.navigator.standalone === true;
 
   /* ---------------------------------------------------------- service worker */
-  var RELEASE_VERSION = 'v192-real-demo-20261210';
+  var RELEASE_VERSION = 'v193-overview-video-20261231';
   var waitingWorker = null;
   var registrationPromise = null;
   var reloadRequested = false;
