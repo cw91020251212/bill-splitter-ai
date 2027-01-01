@@ -1,3 +1,11 @@
+## R199：日本旅行分帳互動教學
+
+`japan-trip/` 是獨立的 59 格圖文教學，按大阪居酒屋分鏡用現行分帳管家畫面示範 Gemini 讀單、認帳、設定和結果。它不取代 App 內四步教學，也不改帳單計算。開啟 `japan-trip/`。
+
+## R199: Japan trip interactive walkthrough
+
+`japan-trip/` is a separate 59-panel walkthrough of one Osaka izakaya bill on the current app screens: Gemini receipt reading, claims, settings, and results. It does not replace the in-app four-step guide or change bill calculation. Open `japan-trip/`.
+
 ## R198：互動教學由現行介面重新製作
 
 互動教學已從頭重做為四步繁中／英文圖文導覽，使用現行 App 實際截取的 14 張手機畫面；不再載入示範分帳，也不會改動帳單或計算行為。步驟是讀單據、核對項目與認帳、設定及計算、查看及分享結果。首次使用及教學中心第 2 條影片繼續使用同一條廣東話示範片；教學中心舊漫畫圖卡已移除。Service Worker 快取版本：`v198-current-ui-guide-20270101`。
