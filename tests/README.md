@@ -26,7 +26,7 @@ R112 的 `friend-recognition.cjs` 驗證計算按鈕有中英動作提示、網�
 
 `friend-recognition.cjs` 驗證第二步活動名稱／期限區的按鈕顯示「下一步」，不再自動跳至分享控制；外部 AI JSON 匯入後保留在第二步頂端、先顯示原收據附圖區，按下頂端「下一步」後以慢速動畫移至底部綠色按鈕。活動名稱仍可在建立連結前修改。啟用的結算 CTA 主文字與提示為白字並帶淡 text-shadow，提示沒有 drop-shadow filter。
 
-R114/R115 的 `tutorial-ui.cjs` 驗證雙語 18 階段教學、第二步分享及核對回覆、第三步設定後計算、第四步 Web-first 及預設收合後備、示例試算、退出還原及 Step 1–4 重啟；`tutorial-safety.cjs` 驗證不觸發真實分享、剪貼簿、相機或 API。兩段示範影片均保持 R114 前原始資產。`settings-free-models.cjs` 驗證左上角只顯示 `R114`、舊 OpenRouter 預設遷移到 PaddleOCR.js＋Dots3-Note、首頁與設定頁兩個模型選單的選項和值同步、切換方向互通、說明逐路由一致，且不覆蓋 OpenRouter key。`recognition-retry-ui.cjs` 驗證 Dots3-Note 與兩個固定模型的 cascade；`ocr-cascade.test.cjs` 驗證隨機路由只在明確選取時執行，不會自動進入固定 cascade。`friend-whatsapp-details.cjs` 以不同新舊菜名重現 OCR 更新，驗證新 hash 帶入最新項目名稱，同時保留 session、加密回覆 room 和活動 metadata。
+R198 的 `tutorial-ui.cjs` 驗證四步繁中／英文互動截圖導覽、14 張現行 App 畫面、保留廣東話影片，以及手機／桌面版面；`tutorial-safety.cjs` 驗證不載入示範 App、不寫 localStorage／IndexedDB、不送網絡寫入、不開檔案選擇器，關閉後恢復原有 App 步驟及欄位。`settings-free-models.cjs` 驗證左上角只顯示 `R114`、舊 OpenRouter 預設遷移到 PaddleOCR.js＋Dots3-Note、首頁與設定頁兩個模型選單的選項和值同步、切換方向互通、說明逐路由一致，且不覆蓋 OpenRouter key。`recognition-retry-ui.cjs` 驗證 Dots3-Note 與兩個固定模型的 cascade；`ocr-cascade.test.cjs` 驗證隨機路由只在明確選取時執行，不會自動進入固定 cascade。`friend-whatsapp-details.cjs` 以不同新舊菜名重現 OCR 更新，驗證新 hash 帶入最新項目名稱，同時保留 session、加密回覆 room 和活動 metadata。
 
 `settings-free-models.cjs` 另以偏好 v4、已保存的 OpenRouter＋Dots 設定驗證一次性遷移到 PaddleOCR.js＋Dots3-Note；遷移後 v5 新選擇的雲端模型則會保留。`paddle-local-ocr-real-ui.cjs` 從同一 v4 設定直接啟動，不手動選 Paddle，實際驗證遷移後收據確實走本機 Paddle 推理；它亦斷言 detection／recognition 兩個模型 tar 均以 HTTP 200 從網站同源載入，且不連 Paddle 官方模型站。
 
@@ -42,7 +42,7 @@ R114/R115 的 `tutorial-ui.cjs` 驗證雙語 18 階段教學、第二步分享�
 
 第四部分文案 E2E 驗證收據卡、朋友連結、狀態列、後備報告及儲存操作使用精簡繁英；簡易／詳細報告保留總額、分攤金額、匯率與付款資料，不包含冗長解釋。
 
-`tutorial-ui.cjs` 使用授權附上的真實 Tailwind Play CDN v3.4.17 測試 fixture，而不是只有 JavaScript 全域的空 stub，因此中英多尺寸版面斷言仍會執行實際 CSS。產品頁仍使用其原本 CDN，測試 fixture 只供 E2E 使用。
+新版 `tutorial-ui.cjs` 直接在 localhost 載入實際 App 和 14 張已截取畫面，不使用仿製示範介面或空白元件 stub；畫面截圖只含合成帳單資料。
 
 `paddle-local-ocr-ui.cjs` 及 `text-import.cjs` 模擬 `showOpenFilePicker`，斷言收據圖片選擇器以 `startIn: "downloads"` 開始並提供 JPEG／PNG／WebP 類型篩選；文字匯入測試另確認 API 不可用時會回退至未限制目錄的檔案輸入，並檢查摺疊時箭頭向下、展開時向上。E2E 不會打開真實系統選檔視窗，也不使用私人收據。
 
@@ -89,6 +89,7 @@ python3 -m http.server 4178
 ```sh
 node tests/tutorial-ui.cjs
 node tests/tutorial-safety.cjs
+BASE_URL=http://127.0.0.1:4178/ node tests/first-use-overview-video.cjs
 node tests/settings-free-models.cjs
 node tests/text-import.cjs
 node --test exchange-rates.test.cjs
@@ -120,27 +121,21 @@ TEST_OUTPUT_DIR=/tmp/bill-tutorial-qa \
 node tests/tutorial-ui.cjs
 ```
 
-`BASE_URL` 預設為 `http://127.0.0.1:4178/`。瀏覽器測試只允許 localhost／127.0.0.1；測試不需要 API 鎖匙。UI 測試建立本身的草稿及 IndexedDB 圖片／附件樣本，並比較教學前後原有 DOM、表單、localStorage、IndexedDB、捲動位置和焦點。
+`BASE_URL` 預設為 `http://127.0.0.1:4178/`。瀏覽器測試只允許 localhost／127.0.0.1；新教程不需要 API 鎖匙，也不建立示範帳單。畫面資產是在現行 App 以合成項目截取；安全測試比較教學前後的本機儲存、表單及步驟，並監察 IndexedDB 寫入、非 GET 網絡請求和檔案選擇器。
 跨貨幣 UI 測試會唯讀查詢 Frankfurter 取得實際匯率；它不傳送帳單或個人資料。匯率失敗情境則由測試攔截並模擬。
 `recognition-retry-ui.cjs` 只在本機攔截並模擬 OCR，使用本機 Tesseract worker stub，避免遮蓋分享流程依賴 CDN/WASM 下載；真實卡號偵測與遮蓋幾何由 `card-redaction-ui.cjs` 獨立覆蓋。於 390px 驗證選單、成功前停用重用、加入多張新相片、重用整批相片而不重開選擇器、成功替換及失敗保留舊結果；亦驗證白色 44px「分享帳單」按鈕會先開啟本機卡號遮蓋檢視，經明確確認後才把圖片交給 mock Web Share，且不附上報告文字。朋友埋單頁初始只顯示標題、成員提示和六人下拉；選中後才顯示該人的應付金額和項目，並載入本機單據相片供放大。測試用收據圖是合成樣本，不代表任何真實賬單。完成時會產生 `artifacts/recognition-retry-preview.png`、`artifacts/detailed-view-before-select.png` 和 `artifacts/detailed-view-preview.png`。
 
 ## 覆蓋範圍
 
-- 新瀏覽器首次開啟只出現一次教學引導；用家可略過，重新載入後不會重複出現；往後可自行從「教學」重開。
-- 教學中心只有兩個目錄，影片教學排第一、18 階段互動教學排第二；影片次序為 OpenRouter API Key 設定、分帳操作示範。首次使用流程和教學中心第二條影片共用新廣東話分帳片，舊概覽檔已移除。
-- 18 階段互動教學開始前提示相片辨識需 OpenRouter API Key；已有金鑰可略過，影片連結會跳至現有 Key 教學，提示留在互動教學之外。
-- 兩支影片都有原生播放控制、使用 `preload="none"`，不帶 `autoplay`，初始維持暫停；影片使用示例資料和繁體中文／英文字幕，分帳操作片使用新廣東話旁白，沒有真實 API Key 或分享連結。
-- 設定頁不再提供付費模型選項；模型清單只列免費模型，舊版 localStorage／sessionStorage 的付費選擇會自動遷回免費模型。
-- 沒有已儲存 API Key 時「取得免費金鑰」為紅色，有金鑰時為綠色；設定頁的「影片教學」捷徑會打開教學中心並捲到 OpenRouter API Key 影片。
-- 已設定免費模型時狀態卡只顯示模型狀態；未設定金鑰時仍保留紅色設定提醒。
-- 香港繁體中文及英文介面；320×640、390×844、768×1024、1280×800 及 844×390 五種視窗。
-- 18 個互動停留點：`upload`、`manual`、`verify`、`items`、`fee`、`share`、`share-options`、`replies`、`payer`、`currency`、`payment`、`tax-method`、`calculate`、`report`、`report-web`、`report-fallback`、`report-share`、`detail`；第二步分享並核對回覆，第三步填結算設定後計算，第四步網頁版優先且後備文字預設收合。
-- 目標高亮、卡片不遮擋目標、無橫向溢出、卡片不超過 340px、非模態對話框及示範 App 保持可互動；目前目標以外的控制不可鍵盤操作。
-- 點擊影相／上載示範目標、核對後進入編輯、手動輸入捷徑、開啟認帳分享選項及模擬送出回覆。
-- 實際修改示範單價及附加費，按 2:1 認帳比例計算 Cathy 的分帳；另核對按比例及平均分攤的結果。
-- 報告分享／複製按鈕只顯示教學提示，不呼叫系統分享或剪貼簿；亦不開相機、檔案選擇器、寫入示範資料，或請求 OpenRouter／ntfy。
-- 從原本 App 第 1–4 步進入、關閉、按 Escape、完成及重新開始後，逐項核對原有 DOM、輸入、localStorage、IndexedDB 圖片與附件、捲動位置及焦點。
-- 安全測試確認新 Service Worker 不再預快取舊七步截圖頁，並在離線狀態走完 18 個互動停留點。
+- 首次使用流程及教學中心第二條影片都使用同一條廣東話片；不自動播放，使用原生播放控制及 `preload="none"`。
+- 教學中心保留影片目錄和「互動教學」入口，移除過時漫畫圖卡；互動教學為四步繁中／英文導覽。
+- 第一步說明 Gemini 提示詞讀單據毋須 API Key、相片辨識需 Key 且最多 5 張，並保留手動輸入選項。
+- 第二步說明核對品名／單價／數量、未知數量可留空、稅／服務費及整單折扣；分享認帳或手動輸入回覆，並分清頂部只捲動與頁底真正前往下一步。
+- 第三步說明墊支人、原幣／結算幣、收款方式及附加費按消費比例／平均分攤，再計算。
+- 第四步說明網頁結果沿用認帳連結為首選、簡版／詳細版為後備；持連結者可看帳單及收據。
+- 使用 14 張現行 App 實際截取的 390×844 繁中／英文畫面；每張有替代文字及說明，不重新繪製介面。測試 320×700、390×844 及 1280×800，檢查截圖載入及無水平溢位。
+- 互動教學只顯示截圖，不掛載練習帳單、不操作分帳、不寫 localStorage／IndexedDB、不送非 GET 網絡請求、不開檔案選擇器；關閉後核對原有步驟及欄位。
+- 截圖已加入 `sw.js` 的 v198 快取清單；教學中心不再引用舊漫畫圖卡。
 
 Chromium 自動測試不代表已在真實 iPhone Safari／Android WebView 或軟鍵盤上驗收。
 

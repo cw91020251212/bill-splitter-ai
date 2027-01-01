@@ -13,7 +13,7 @@
  * Bump CACHE_VERSION whenever you edit index.html so returning users get the
  * new build instead of the cached one.
  */
-const CACHE_VERSION = 'v197-cantonese-video-first-use-20270101';
+const CACHE_VERSION = 'v198-current-ui-guide-20270101';
 const SHELL_CACHE = `bill-splitter-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `bill-splitter-assets-${CACHE_VERSION}`;
 const CDN_CACHE = `bill-splitter-cdn-${CACHE_VERSION}`;
@@ -41,6 +41,20 @@ const SHELL_URLS = [
   './ui-refresh.css',
   './tutorial.js',
   './tutorial.css',
+  './assets/tutorial/receipt-zh.jpg',
+  './assets/tutorial/items-zh.jpg',
+  './assets/tutorial/claims-zh.jpg',
+  './assets/tutorial/split-zh.jpg',
+  './assets/tutorial/payments-zh.jpg',
+  './assets/tutorial/results-zh.jpg',
+  './assets/tutorial/report-options-zh.jpg',
+  './assets/tutorial/receipt-en.jpg',
+  './assets/tutorial/items-en.jpg',
+  './assets/tutorial/claims-en.jpg',
+  './assets/tutorial/split-en.jpg',
+  './assets/tutorial/payments-en.jpg',
+  './assets/tutorial/results-en.jpg',
+  './assets/tutorial/report-options-en.jpg',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/favicon.ico',

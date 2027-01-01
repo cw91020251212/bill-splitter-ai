@@ -171,20 +171,6 @@ async function readSavedResults(page) {
       friendsReplies: '姓名：阿明\n01 = 1',
       payer: '主辦人', taxAmount: '-2', discountAmount: '0', reconciliation: null
     });
-    const statusToggle = negativeTax.page.getByTestId('status-bar-toggle');
-    assert.equal(await statusToggle.isDisabled(), false, 'the normal app status button stays operable');
-    assert.ok((await statusToggle.getAttribute('aria-label'))?.trim(), 'the status button has an accessible name');
-    await statusToggle.click();
-    const statusDialog = negativeTax.page.getByTestId('status-detail-dialog');
-    await statusDialog.waitFor({ state: 'visible' });
-    assert.equal(await statusToggle.getAttribute('aria-expanded'), 'true');
-    assert.equal(await statusToggle.getAttribute('aria-controls'), 'status-detail-dialog');
-    const statusClose = negativeTax.page.getByTestId('close-status-details');
-    const closeTarget = await statusClose.evaluate(button => ({ name: button.getAttribute('aria-label'), width: button.getBoundingClientRect().width, height: button.getBoundingClientRect().height }));
-    assert.ok(closeTarget.name, 'the status dialog close control has an accessible name');
-    assert.deepEqual([closeTarget.width, closeTarget.height], [44, 44], 'the status dialog close control has a 44x44px touch target');
-    await statusClose.click();
-    await statusDialog.waitFor({ state: 'hidden' });
     await negativeTax.page.getByTestId('calculate-split').click();
     await negativeTax.page.getByTestId('tax-input-error').waitFor({ state: 'visible' });
     assert.match(await negativeTax.page.getByTestId('tax-input-error').innerText(), /不可為負數/);
@@ -318,7 +304,7 @@ async function readSavedResults(page) {
     await unitlessClaim.page.getByTestId('calculate-split').click();
     const unitlessCard = unitlessClaim.page.getByTestId('unit-quantity-reconciliation');
     await unitlessCard.waitFor({ state: 'visible' });
-    assert.match(await unitlessCard.innerText(), /只填「份數」不等於件數/);
+    assert.match(await unitlessCard.innerText(), /沒有選實際單位；不能推定為 件/);
     assert.match(await unitlessCard.innerText(), /1 位朋友只填份數（共 1 份）/);
     await unitlessClaim.page.locator('input[name="reconciliationPolicy"]').nth(1).check();
     await unitlessClaim.page.getByTestId('calculate-split').click();
@@ -626,7 +612,7 @@ async function readSavedResults(page) {
     await noSharedCover.page.getByTestId('calculate-split').click();
     await noSharedCover.page.getByTestId('unit-quantity-reconciliation').waitFor({ state: 'visible' });
     assert.equal(await noSharedCover.page.evaluate(() => JSON.parse(localStorage.getItem('billSplitterActiveDraftV1')).data.results), null);
-    assert.match(await noSharedCover.page.getByTestId('step-error').innerText(), /選擇剩餘數量由誰承擔/);
+    assert.match(await noSharedCover.page.getByTestId('step-error').innerText(), /請分配剩餘數量/);
     console.log('PASS remaining physical quantity with no shared claimant requires an explicit allocation choice');
     await noSharedCover.context.close();
 

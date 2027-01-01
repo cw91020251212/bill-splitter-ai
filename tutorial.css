@@ -1,88 +1,128 @@
-/* Contextual control tour. The original App is untouched; only the sample is styled here. */
-.bt-root, .bt-demo { display: contents; }
-/* Let the sample control scroll into view instead of hiding behind a sticky header. */
-.bt-demo .app-header { position: relative; top: auto; }
-/* Reserve space to bring even the final control above an attached popover. */
-.bt-demo main { padding-bottom: calc(50dvh + 28px); }
-.bt-demo > [role="status"], .bt-demo [data-testid="draft-status"] { display: none; }
-.bt-demo [data-testid="claim-replies"],
-.bt-demo [data-testid="final-summary-preview"],
-.bt-demo [data-tutorial-target="currency"],
-.bt-demo [data-testid="payment-methods"],
-.bt-demo [data-tutorial-target="tax-method"] { max-height: 30dvh; overflow: auto; }
-.bt-demo dialog[aria-labelledby="claim-share-title"] {
+/* Screenshot-led guide: show real app captures without mounting or changing a sample bill. */
+.bt-overlay {
   position: fixed;
-  z-index: 60;
+  z-index: 10000;
   inset: 0;
-  margin: auto;
-  max-height: calc(100dvh - 24px) !important;
+  display: grid;
+  place-items: center;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background: rgba(19, 31, 25, .72);
+  overscroll-behavior: contain;
 }
-.bt-layer { position: fixed; z-index: 90; pointer-events: none; overflow: hidden; }
-.bt-mask { position: absolute; background: rgba(27, 39, 35, .65); pointer-events: auto; touch-action: none; }
-.bt-highlight {
-  position: absolute;
-  box-sizing: border-box;
-  border: 3px solid #efbd43;
-  border-radius: 12px;
-  box-shadow: 0 0 0 3px rgba(255,255,255,.96), 0 0 0 6px rgba(239,189,67,.18);
-  pointer-events: none;
-}
-.bt-card {
-  position: fixed;
-  z-index: 92;
-  width: 340px;
-  max-width: calc(100vw - 20px);
-  max-height: 300px;
-  max-height: min(50dvh, 300px);
+.bt-dialog {
   display: flex;
   flex-direction: column;
+  width: min(960px, 100%);
+  max-height: min(94dvh, 920px);
   margin: 0;
-  padding: 0;
   overflow: hidden;
-  box-sizing: border-box;
   border: 1px solid #cbd9d0;
   border-radius: 18px;
   background: #fffefa;
   color: #1f2c25;
-  box-shadow: 0 16px 42px rgba(11,32,22,.26);
+  box-shadow: 0 18px 54px rgba(5, 24, 14, .35);
   font-family: inherit;
-  line-height: 1.45;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
-.bt-card * { box-sizing: border-box; }
-.bt-card-header { display: flex; align-items: center; gap: 10px; padding: 10px 11px 4px 15px; flex: 0 0 auto; }
-.bt-count { border-radius: 999px; padding: 2px 8px; background: #e5f4e9; color: #22613f; font-size: 11px; font-weight: 800; white-space: nowrap; }
-.bt-progress { height: 4px; flex: 1; overflow: hidden; border-radius: 999px; background: #e2e9e3; }
+.bt-dialog * { box-sizing: border-box; }
+.bt-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 8px 12px 8px 16px;
+  border-bottom: 1px solid #e0e8e1;
+  background: #fff;
+  flex: 0 0 auto;
+}
+.bt-header-label { color: #35513e; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.bt-count { padding: 3px 9px; border-radius: 999px; background: #e5f4e9; color: #22613f; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.bt-progress { height: 5px; flex: 1; overflow: hidden; border-radius: 999px; background: #e2e9e3; }
 .bt-progress > span { display: block; height: 100%; border-radius: inherit; background: #38976e; transition: width .18s ease; }
-.bt-close { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: #4a5b50; font: inherit; font-size: 25px; line-height: 1; cursor: pointer; }
+.bt-close {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #405348;
+  font: inherit;
+  font-size: 27px;
+  line-height: 1;
+  cursor: pointer;
+}
 .bt-close:hover { background: #edf3ed; }
-.bt-copy { min-height: 0; overflow: auto; padding: 4px 17px 15px; overscroll-behavior: contain; scrollbar-width: thin; flex: 1 1 auto; }
-.bt-kicker { margin: 0 0 5px; color: #29835f; font-size: 10px; line-height: 1.4; font-weight: 800; letter-spacing: .055em; }
-.bt-copy h2 { margin: 0; color: #1d2921; font-size: 18px; line-height: 1.35; font-weight: 800; overflow-wrap: anywhere; }
-.bt-description { margin: 7px 0 0; color: #435047; font-size: 13px; line-height: 1.6; font-weight: 600; overflow-wrap: anywhere; }
-.bt-key-help { display: inline-flex; align-items: center; margin-top: 9px; padding: 7px 10px; border: 1px solid #38976e; border-radius: 9px; background: #edf8f0; color: #22613f; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
-.bt-key-help:hover { background: #dff2e4; }
-.bt-feedback { margin: 8px 0 0; padding: 7px 8px; border-radius: 7px; background: #e8f5ec; color: #235d3e; font-size: 12px; line-height: 1.5; font-weight: 700; }
-.bt-controls { display: flex; align-items: center; gap: 7px; padding: 10px 13px 12px; border-top: 1px solid #e1e8e1; background: #f8faf6; flex: 0 0 auto; }
-.bt-controls button { min-height: 44px; padding: 8px 12px; border: 1px solid #b9c9bd; border-radius: 11px; font: inherit; font-size: 12px; font-weight: 800; line-height: 1.25; cursor: pointer; }
+.bt-body {
+  display: grid;
+  grid-template-columns: minmax(230px, .8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 18px;
+  min-height: 0;
+  padding: 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.bt-copy-panel { position: sticky; top: 0; align-self: start; padding: 4px 3px; }
+.bt-kicker { margin: 0 0 7px; color: #29835f; font-size: 11px; font-weight: 800; letter-spacing: .05em; }
+.bt-copy-panel h2 { margin: 0; color: #1d2921; font-size: 23px; line-height: 1.3; font-weight: 800; overflow-wrap: anywhere; }
+.bt-description { margin: 10px 0 0; color: #435047; font-size: 15px; line-height: 1.7; font-weight: 550; overflow-wrap: anywhere; }
+.bt-screens { display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 0; }
+.bt-figure { width: 100%; max-width: 390px; margin: 0; overflow: hidden; border: 1px solid #d6e0d7; border-radius: 14px; background: #fff; box-shadow: 0 3px 12px rgba(32, 57, 40, .08); }
+.bt-screenshot { display: block; width: 100%; height: auto; margin: 0 auto; background: #fff; }
+.bt-figure figcaption { padding: 9px 12px 10px; color: #435047; font-size: 13px; line-height: 1.45; font-weight: 700; text-align: center; }
+.bt-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 9px 14px max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid #e1e8e1;
+  background: #f8faf6;
+  flex: 0 0 auto;
+}
+.bt-controls button { min-height: 44px; padding: 8px 14px; border: 1px solid #b9c9bd; border-radius: 11px; font: inherit; font-size: 13px; font-weight: 800; line-height: 1.3; cursor: pointer; }
+.bt-footer-spacer { min-width: 1px; flex: 1; }
 .bt-previous, .bt-help { background: #fff; color: #35513e; }
-.bt-help { padding-inline: 7px !important; font-size: 11px !important; }
-.bt-next { margin-left: auto; background: #38976e; border-color: #287c58 !important; color: #fff; }
+.bt-help { margin-left: auto; }
+.bt-next { margin-left: auto; border-color: #287c58 !important; background: #38976e; color: #fff; }
+.bt-help + .bt-next { margin-left: 0; }
 .bt-next:hover { background: #287c58; }
-.bt-card button:focus-visible, .bt-demo :is(button,input,textarea,select,a):focus-visible { outline: 3px solid #efbd43; outline-offset: 2px; }
-@media (max-width: 380px) {
-  .bt-card { border-radius: 15px; }
-  .bt-card-header { padding: 8px 9px 3px 12px; }
-  .bt-copy { padding: 3px 14px 11px; }
-  .bt-copy h2 { font-size: 17px; }
-  .bt-description { font-size: 12px; line-height: 1.55; }
-  .bt-controls { padding: 8px 11px 10px; }
+.bt-dialog button:focus-visible { outline: 3px solid #efbd43; outline-offset: 2px; }
+@media (max-width: 700px) {
+  .bt-dialog { max-height: min(96dvh, 1200px); border-radius: 15px; }
+  .bt-header { min-height: 50px; padding: 6px 8px 6px 12px; }
+  .bt-header-label { font-size: 13px; }
+  .bt-body { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
+  .bt-copy-panel { position: static; }
+  .bt-copy-panel h2 { font-size: 20px; }
+  .bt-description { margin-top: 7px; font-size: 14px; line-height: 1.6; }
+  .bt-screens { gap: 12px; }
+  .bt-figure { border-radius: 12px; }
+  .bt-figure figcaption { padding: 8px 10px; font-size: 12px; }
+  .bt-controls { gap: 6px; min-height: 60px; padding: 7px 9px max(9px, env(safe-area-inset-bottom)); }
+  .bt-controls button { padding-inline: 10px; font-size: 12px; }
+  .bt-help { margin-left: auto; }
+  .bt-next { margin-left: auto; }
+  .bt-help + .bt-next { margin-left: 0; }
+}
+@media (max-width: 360px) {
+  .bt-header { gap: 7px; }
+  .bt-header-label { font-size: 12px; }
+  .bt-body { padding: 10px; }
+  .bt-copy-panel h2 { font-size: 18px; }
+  .bt-description { font-size: 13px; }
+  .bt-controls { gap: 5px; padding-inline: 7px; }
+  .bt-controls button { padding-inline: 8px; font-size: 11px; }
+  .bt-help { max-width: 108px; }
 }
 @media (max-height: 480px) {
-  .bt-card-header { padding-top: 5px; }
-  .bt-copy { padding-bottom: 8px; }
+  .bt-dialog { max-height: 96dvh; }
+  .bt-body { padding: 10px; }
+  .bt-copy-panel h2 { font-size: 18px; }
   .bt-description { font-size: 12px; line-height: 1.5; }
-  .bt-controls { padding-top: 7px; padding-bottom: 7px; }
-  .bt-controls button { min-height: 44px; padding-block: 6px; }
+  .bt-controls { min-height: 54px; padding-block: 5px; }
 }
 @media (prefers-reduced-motion: reduce) { .bt-progress > span { transition: none; } }

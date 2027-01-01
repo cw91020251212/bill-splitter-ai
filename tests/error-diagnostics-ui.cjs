@@ -94,10 +94,10 @@ async function seed(page, record) {
         replies: '姓名：阿明\n01 = 1'
       }));
 
-      await page.waitForFunction(() => document.querySelector('[data-testid="exchange-rate-status"]')?.innerText.includes('暫時未能取得'), null, { timeout: 20000 });
+      await page.waitForFunction(() => document.querySelector('[data-testid="exchange-rate-status"]')?.innerText.includes('匯率失敗'), null, { timeout: 20000 });
       assert.equal(await page.locator('[data-live-app] main').getAttribute('data-current-step'), '3', 'unavailable rate must block Step 4');
       assert.equal(await page.getByTestId('results-step').count(), 0, 'no report should be shown without a valid rate');
-      assert.match(await page.getByTestId('exchange-rate-status').innerText(), /JPY → HKD/);
+      assert.match(await page.getByTestId('exchange-rate-status').innerText(), /匯率失敗[\s\S]*重試/);
       assert.match(await page.getByTestId('status-compact-region').innerText(), /第 4 步未能產生：匯率未取得/);
 
       await page.getByTestId('status-bar-toggle').click();
@@ -144,13 +144,13 @@ async function seed(page, record) {
       await page.getByTestId('calculate-split').click();
       const alert = page.getByTestId('step-error');
       await alert.waitFor({ state: 'visible' });
-      assert.match(await alert.innerText(), /折扣不可多於已分攤項目小計/);
+      assert.match(await alert.innerText(), /折扣過高/);
       assert.equal(await page.locator('[data-live-app] main').getAttribute('data-current-step'), '3');
       await page.getByTestId('status-bar-toggle').click();
       const dialog = page.getByTestId('status-detail-dialog');
       await dialog.waitFor({ state: 'visible' });
       assert.match(await dialog.innerText(), /計算未能繼續/);
-      assert.match(await dialog.innerText(), /折扣不可多於已分攤項目小計/);
+      assert.match(await dialog.innerText(), /折扣過高/);
       await dialog.getByRole('button', { name: /查看原因/ }).click();
       await dialog.waitFor({ state: 'hidden' });
       assert.equal(await alert.isVisible(), true, 'the diagnostic action should return the user to the inline error');
