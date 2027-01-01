@@ -43,11 +43,11 @@ const tailwind = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures'
     await page.getByTestId('header-action-menu-toggle').click();
     await page.getByTestId('start-tutorial').click();
     await page.getByTestId('tutorial-hub').waitFor({ state: 'visible' });
-    assert.equal(await page.getByTestId('operation-video-card').locator('video source').getAttribute('src'), './assets/bill-splitter-operation-overview-v11.mp4?v=20261231-1');
-    const asset = await page.request.get(new URL('./assets/bill-splitter-operation-overview-v11.mp4', base).toString());
-    assert.equal(asset.status(), 200, 'the replacement clip is served from production assets');
+    assert.equal(await page.getByTestId('operation-video-card').locator('video source').getAttribute('src'), './assets/bill-splitter-operation-cantonese-v11.mp4?v=20270101-1');
+    const asset = await page.request.get(new URL('./assets/bill-splitter-operation-cantonese-v11.mp4', base).toString());
+    assert.equal(asset.status(), 200, 'the Cantonese tutorial clip is served from assets');
     assert.deepEqual(errors, [], 'first-use video flow caused no browser exceptions');
-    console.log('PASS: first-use shows only the overview, video end returns to the app, and tutorial #2 uses the new clip.');
+    console.log('PASS: first-use keeps the overview clip; tutorial #2 uses the Cantonese clip.');
   } finally {
     await context.close();
     await browser.close();

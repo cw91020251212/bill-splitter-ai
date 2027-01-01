@@ -6,6 +6,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 const release = 'v195-three-methods-20261231';
+const cacheVersion = 'v196-cantonese-tutorial-video-20270101';
 
 function linearize(channel) {
   const value = channel / 255;
@@ -229,7 +230,7 @@ test('R186 cache epoch and R170 app version are consistent across the app pages'
   assert.doesNotMatch(index, />R147</);
   assert.doesNotMatch(index, />R146</);
   assert.doesNotMatch(index, />R142</);
-  assert.match(sw, new RegExp(`const CACHE_VERSION = '${release}'`));
+  assert.match(sw, new RegExp(`const CACHE_VERSION = '${cacheVersion}'`));
   assert.match(pwa, new RegExp(`var RELEASE_VERSION = '${release}'`));
   assert.match(pwa, /version: 'R170'/);
   assert.match(index, /data-testid="external-ai-action-backdrop"/);

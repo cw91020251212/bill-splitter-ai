@@ -308,9 +308,9 @@ async function runTutorialHubSmoke(browser) {
   assert.deepEqual(directoryOrder, ['video-lessons-directory', 'interactive-guide-directory'], 'video directory must come first, interactive guide second');
   assert.equal(await page.locator('#video-lessons-title').innerText(), '影片');
   const videoSources = await page.locator('[data-testid="video-lessons-directory"] video source').evaluateAll(nodes => nodes.map(node => (node.getAttribute('src') || '').split('?')[0]));
-  assert.deepEqual(videoSources, ['./assets/OpenRouter_API_Key_Tutorial_Circled.mp4', './assets/bill-splitter-operation-overview-v11.mp4'], 'OpenRouter setup must precede the replacement operation clip');
+  assert.deepEqual(videoSources, ['./assets/OpenRouter_API_Key_Tutorial_Circled.mp4', './assets/bill-splitter-operation-cantonese-v11.mp4'], 'OpenRouter setup must precede the Cantonese operation lesson');
   const videoSourceUrls = await page.locator('[data-testid="video-lessons-directory"] video source').evaluateAll(nodes => nodes.map(node => node.getAttribute('src')));
-  assert.deepEqual(videoSourceUrls, ['./assets/OpenRouter_API_Key_Tutorial_Circled.mp4?v=20261103-1', './assets/bill-splitter-operation-overview-v11.mp4?v=20261231-1']);
+  assert.deepEqual(videoSourceUrls, ['./assets/OpenRouter_API_Key_Tutorial_Circled.mp4?v=20261103-1', './assets/bill-splitter-operation-cantonese-v11.mp4?v=20270101-1']);
   assert.equal(await page.getByTestId('manga-guide-card').locator('img').getAttribute('src'), './assets/bill-splitter-manga-guide.webp?v=20261124-1');
   const keyDescription = await page.locator('#openrouter-key-video').innerText();
   assert.match(keyDescription, /設定 API 鎖匙/);
