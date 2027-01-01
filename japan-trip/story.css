@@ -1,0 +1,274 @@
+:root {
+  --ink: #1c1917;
+  --muted: #57534e;
+  --paper: #f6f1e8;
+  --card: #fffdf8;
+  --line: #e7dccb;
+  --green: #0f6b4c;
+  --red: #dc2626;
+  --amber: #b45309;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: "PingFang HK", "Noto Sans TC", "Hiragino Sans", sans-serif;
+}
+.top, main { width: min(920px, calc(100% - 24px)); margin: 0 auto; }
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px;
+  padding: 18px 0 8px;
+}
+.eyebrow, .kicker { margin: 0; color: var(--green); font-size: 13px; font-weight: 700; }
+h1, h2 { margin: 4px 0 0; }
+h1 { font-size: 28px; }
+.tool-link {
+  color: white;
+  background: var(--green);
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 10px 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+main { padding-bottom: 28px; }
+.stage-wrap { display: flex; justify-content: center; padding: 8px 0 16px; }
+.stage {
+  position: relative;
+  width: min(390px, 100%);
+  background: #111;
+  border-radius: 28px;
+  padding: 10px;
+  box-shadow: 0 16px 40px rgba(28, 25, 23, 0.18);
+}
+.phone, .scene, .mock, .card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #fff;
+  min-height: 520px;
+}
+.phone img { display: block; width: 100%; height: auto; }
+.ring {
+  position: absolute;
+  border: 3px solid var(--red);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.85);
+  pointer-events: none;
+}
+.ring-target {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  padding: 8px;
+  margin: -8px;
+}
+.ring-target.block {
+  display: block;
+}
+.ring-target > .ring {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+.badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: var(--red);
+  color: white;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.scene {
+  min-height: 520px;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(251, 191, 36, 0.35), transparent 28%),
+    linear-gradient(#3f2a1d, #7c4a2d 42%, #c4a574);
+  color: #fff8ee;
+  padding: 18px;
+}
+.scene h3 { margin: 0 0 8px; font-size: 22px; }
+.scene p { margin: 0; line-height: 1.5; }
+.table {
+  margin-top: 28px;
+  height: 210px;
+  border-radius: 50%;
+  background: #8a5a32;
+  box-shadow: inset 0 0 0 10px #6b4224;
+  position: relative;
+}
+.person {
+  position: absolute;
+  width: 78px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+.person small {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.92;
+}
+.person i {
+  display: block;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 4px;
+  border-radius: 50%;
+  background: #f3d2b3;
+  border: 3px solid #fff;
+}
+.mei { left: 18px; top: 78px; }
+.mei i { box-shadow: inset 0 -10px 0 #f8fafc; }
+.long { left: 108px; top: 8px; }
+.long i { box-shadow: inset 0 -10px 0 #3b82f6; }
+.qing { right: 108px; top: 8px; }
+.qing i { box-shadow: inset 0 -10px 0 #6b7c3a; }
+.jun { right: 18px; top: 78px; }
+.jun i { box-shadow: inset 0 -10px 0 #111; }
+.receipt-paper, .pay-card, .camera {
+  margin: 24px auto 0;
+  width: 78%;
+  background: #fffdf6;
+  color: #44403c;
+  border-radius: 8px;
+  padding: 16px;
+  min-height: 180px;
+}
+.receipt-paper span, .mock .muted { color: #78716c; font-size: 13px; }
+.mock { background: #f8fafc; padding: 14px; color: #0f172a; }
+.mock h3 { margin: 0 0 10px; }
+.bubble {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px;
+  margin: 8px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.bubble.selected {
+  background: #dbeafe;
+  border-color: #2563eb;
+}
+.composer {
+  display: block;
+  margin-top: 12px;
+  background: white;
+  border: 2px solid #cbd5e1;
+  border-radius: 16px;
+  padding: 10px;
+  min-height: 88px;
+}
+.send, .pick {
+  display: inline-block;
+  margin-top: 10px;
+  background: #2563eb;
+  color: white;
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-weight: 700;
+}
+.thumb {
+  width: 92px;
+  height: 120px;
+  border-radius: 8px;
+  background: #fff7ed;
+  border: 2px solid #fdba74;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: #9a3412;
+}
+.ring-target .thumb { display: grid; }
+.ring-target .pick, .ring-target .send { margin-top: 10px; }
+.picker-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.picker-stack .pick { margin-top: 0; text-align: center; }
+.bubble {
+  display: block;
+}
+.card {
+  background: #fff7ed;
+  padding: 18px;
+  color: #1c1917;
+}
+.card .stamp {
+  display: inline-block;
+  border: 2px solid #9a3412;
+  color: #9a3412;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.card h3 { margin: 12px 0 8px; }
+.card ul { margin: 0; padding-left: 18px; line-height: 1.7; }
+.warn {
+  margin-top: 12px;
+  border: 2px solid var(--red);
+  color: #991b1b;
+  background: #fef2f2;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-weight: 700;
+}
+.copy {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+}
+.voice, .line, .note { line-height: 1.55; }
+.voice { font-size: 17px; }
+.line { color: #44403c; }
+.note {
+  background: #fff7ed;
+  border-left: 4px solid var(--amber);
+  padding: 8px 10px;
+  color: #7c2d12;
+}
+.controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  align-items: center;
+  margin-top: 14px;
+}
+.controls button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--green);
+  color: white;
+  font-size: 16px;
+  font-weight: 800;
+}
+.controls button:disabled { opacity: 0.4; }
+#progress { margin: 0; text-align: center; font-weight: 800; }
+@media (min-width: 800px) {
+  main {
+    display: grid;
+    grid-template-columns: 410px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  .stage-wrap { padding-top: 0; }
+  .controls { grid-column: 1 / -1; }
+}

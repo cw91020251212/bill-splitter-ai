@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日本旅行分帳｜互動教學</title>
+  <meta name="description" content="大阪居酒屋四人分帳：用分帳管家和 Gemini 讀收據、各自認帳，再按消費比例計算。">
+  <link rel="stylesheet" href="./story.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="eyebrow">互動教學 · 59 格</p>
+      <h1>日本旅行分帳</h1>
+    </div>
+    <a class="tool-link" href="../">開啟分帳管家</a>
+  </header>
+  <main>
+    <section class="stage-wrap" aria-live="polite">
+      <div id="stage" class="stage"></div>
+    </section>
+    <section class="copy">
+      <p id="kicker" class="kicker"></p>
+      <h2 id="title"></h2>
+      <p id="voice" class="voice"></p>
+      <p id="line" class="line"></p>
+      <p id="note" class="note" hidden></p>
+    </section>
+    <nav class="controls" aria-label="教學步驟">
+      <button type="button" id="prev">上一格</button>
+      <p id="progress">01 / 59</p>
+      <button type="button" id="next">下一格</button>
+    </nav>
+  </main>
+  <script src="./story.js"></script>
+</body>
+</html>
