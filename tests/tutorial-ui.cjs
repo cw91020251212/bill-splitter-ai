@@ -298,7 +298,7 @@ async function runTutorialHubSmoke(browser) {
   const firstUseOverview = page.getByTestId('first-use-overview');
   await firstUseOverview.waitFor({ state: 'visible' });
   assert.equal(await page.getByTestId('first-use-overview-video').getAttribute('autoplay'), null);
-  assert.equal(await page.getByTestId('first-use-overview-video').locator('source').getAttribute('src'), './assets/bill-splitter-operation-overview-v11.mp4?v=20261231-1');
+  assert.equal(await page.getByTestId('first-use-overview-video').locator('source').getAttribute('src'), './assets/bill-splitter-operation-cantonese-v11.mp4?v=20270101-1');
   await page.getByTestId('first-use-overview-back').click();
   await firstUseOverview.waitFor({ state: 'detached' });
   await page.getByTestId('header-action-menu-toggle').click();

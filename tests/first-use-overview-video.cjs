@@ -23,7 +23,7 @@ const tailwind = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures'
     const welcome = page.getByTestId('first-use-overview');
     await welcome.waitFor({ state: 'visible', timeout: 15000 });
     const video = page.getByTestId('first-use-overview-video');
-    assert.equal(await video.locator('source').getAttribute('src'), './assets/bill-splitter-operation-overview-v11.mp4?v=20261231-1');
+    assert.equal(await video.locator('source').getAttribute('src'), './assets/bill-splitter-operation-cantonese-v11.mp4?v=20270101-1');
     assert.equal(await video.getAttribute('autoplay'), null, 'the first-use clip waits for the user to tap play');
     assert.equal(await video.getAttribute('preload'), 'none');
     assert.equal(await video.evaluate(node => node.paused), true);
@@ -47,7 +47,7 @@ const tailwind = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures'
     const asset = await page.request.get(new URL('./assets/bill-splitter-operation-cantonese-v11.mp4', base).toString());
     assert.equal(asset.status(), 200, 'the Cantonese tutorial clip is served from assets');
     assert.deepEqual(errors, [], 'first-use video flow caused no browser exceptions');
-    console.log('PASS: first-use keeps the overview clip; tutorial #2 uses the Cantonese clip.');
+    console.log('PASS: first-use and tutorial #2 both use the Cantonese clip.');
   } finally {
     await context.close();
     await browser.close();
