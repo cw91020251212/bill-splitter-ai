@@ -6,7 +6,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 const release = 'v195-three-methods-20261231';
-const cacheVersion = 'v203-interactive-guide-20270102';
+const cacheVersion = 'v204-workflow-spotlight-20270102';
 
 function linearize(channel) {
   const value = channel / 255;
@@ -167,7 +167,8 @@ test('Gemini guide modal shows three separate large images before their small st
   assert.doesNotMatch(guide, /gemini-operation-guide\.webp/);
   assert.match(importArea, /已從 Gemini 返回？請在此貼上完整回答/);
   assert.match(importArea, /貼上 JSON、收據文字或 AI 結果/);
-  assert.match(importArea, /整理完成後，可到第 2 步加入收據相片，方便朋友查看/);
+  assert.match(importArea, /貼上後，按「整理這段文字」/);
+  assert.doesNotMatch(importArea, /第 2 步加入收據相片|add the receipt photo in Step 2/);
 });
 
 test('Gemini guide images use natural size and the old composite is not rendered', () => {

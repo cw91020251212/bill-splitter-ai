@@ -1,8 +1,17 @@
 'use strict';
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base = process.env.BASE_URL || 'http://127.0.0.1:4178/';
+const screenshotDir = process.env.GUIDE_SCREENSHOT_DIR || '';
 if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(base)) throw new Error('Local server only');
+
+async function capture(page, filename) {
+  if (!screenshotDir) return;
+  fs.mkdirSync(screenshotDir, { recursive: true });
+  await page.screenshot({ path: path.join(screenshotDir, filename), fullPage: false });
+}
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE || undefined, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -38,9 +47,11 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(base)) throw new Error('
     assert.equal(await backdrop.evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(15, 23, 42, 0.46)', 'the rest of the screen is gently dimmed');
     assert.equal(await pasteField.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(255, 255, 255)', 'the paste field remains bright');
     assert.equal(await pasteField.evaluate(node => getComputedStyle(node).borderTopWidth), '3px', 'the paste field has a clear outline');
+    await capture(page, '02-step1-returned-paste.png');
 
     await pasteField.fill('{"items":[],"adjustments":[],"taxTotal":0,"taxNote":"","currency":"HKD","date":null,"receiptTotal":0}');
     assert.equal(await page.getByTestId('submit-receipt-text').evaluate(node => node.classList.contains('external-ai-action-target')), true, 'after pasting, the next action becomes highlighted');
+    await capture(page, '03-step1-returned-process.png');
     console.log('PASS: returning from Gemini focuses and highlights only the paste field; pasted text then highlights Process.');
     await popup.close();
   } finally { await context.close(); await browser.close(); }

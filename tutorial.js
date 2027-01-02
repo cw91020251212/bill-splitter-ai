@@ -160,3 +160,111 @@
 
   window.BillTutorial = BillTutorial;
 })();
+
+
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || !window.React) return;
+  var React = window.React;
+  var h = React.createElement;
+  var useState = React.useState;
+  var useLayoutEffect = React.useLayoutEffect;
+
+  function WorkflowSpotlight(props) {
+    var baseStage = props.stage;
+    var followUpState = useState(false);
+    var showingFollowUp = followUpState[0];
+    var setShowingFollowUp = followUpState[1];
+    var stage = showingFollowUp && baseStage && baseStage.followUp ? baseStage.followUp : baseStage;
+    useEffect(function () { setShowingFollowUp(false); }, [baseStage ? baseStage.key : '']);
+    var visible = Boolean(props.enabled && stage);
+    var pair = useState(null);
+    var bounds = pair[0];
+    var setBounds = pair[1];
+    var key = stage ? stage.key : '';
+    var targetName = stage ? stage.target : '';
+    var selector = stage ? stage.selector : '';
+
+    useLayoutEffect(function () {
+      if (!visible || !selector) { setBounds(null); return undefined; }
+      var target = document.querySelector(selector);
+      if (!target || target.closest('[hidden], [inert]') || target.disabled) { setBounds(null); return undefined; }
+      var frame = 0;
+      function update() {
+        var current = document.querySelector(selector);
+        if (!current || current.closest('[hidden], [inert]') || current.disabled) { setBounds(null); return; }
+        var rect = current.getBoundingClientRect();
+        var style = window.getComputedStyle(current);
+        if (!rect.width || !rect.height || style.display === 'none' || style.visibility === 'hidden') { setBounds(null); return; }
+        var next = {
+          top: rect.top - 5,
+          left: rect.left - 5,
+          width: rect.width + 10,
+          height: rect.height + 10,
+          placement: rect.top + rect.height / 2 > window.innerHeight * 0.52 ? 'above' : 'below'
+        };
+        setBounds(function (previous) {
+          if (previous && Math.abs(previous.top - next.top) < 1 && Math.abs(previous.left - next.left) < 1
+            && Math.abs(previous.width - next.width) < 1 && Math.abs(previous.height - next.height) < 1
+            && previous.placement === next.placement) return previous;
+          return next;
+        });
+      }
+      target.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
+      update();
+      function schedule() { window.cancelAnimationFrame(frame); frame = window.requestAnimationFrame(update); }
+      schedule();
+      window.addEventListener('scroll', schedule, true);
+      window.addEventListener('resize', schedule);
+      var viewport = window.visualViewport;
+      if (viewport) { viewport.addEventListener('resize', schedule); viewport.addEventListener('scroll', schedule); }
+      var resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
+      if (resizeObserver) resizeObserver.observe(target);
+      return function () {
+        window.cancelAnimationFrame(frame);
+        window.removeEventListener('scroll', schedule, true);
+        window.removeEventListener('resize', schedule);
+        if (viewport) { viewport.removeEventListener('resize', schedule); viewport.removeEventListener('scroll', schedule); }
+        if (resizeObserver) resizeObserver.disconnect();
+      };
+    }, [visible, key, targetName, selector]);
+
+    if (!visible || !bounds) return null;
+    var english = String(props.language || '').toLowerCase().indexOf('en') === 0;
+    var step = Math.max(1, Math.min(4, Number(props.step) || 1));
+    return h('div', {
+      className: 'workflow-spotlight-root',
+      'data-testid': 'interactive-guide',
+      'data-step': String(step),
+      'data-stage': key,
+      'data-target': targetName,
+      'data-selector': selector
+    },
+      h('div', {
+        className: 'workflow-spotlight-focus',
+        'data-testid': 'interactive-guide-spotlight',
+        'data-target': targetName,
+        'aria-hidden': 'true',
+        style: { top: bounds.top + 'px', left: bounds.left + 'px', width: bounds.width + 'px', height: bounds.height + 'px' }
+      }),
+      h('section', {
+        className: 'workflow-guide-card ' + (bounds.placement === 'above' ? 'is-above' : 'is-below'),
+        'data-testid': 'interactive-guide-card',
+        'aria-live': 'polite',
+        'aria-atomic': 'true'
+      },
+        h('p', { className: 'workflow-guide-kicker' }, (english ? 'STEP ' : '第 ') + step + (english ? ' OF 4' : ' 步／共 4 步')),
+        h('h2', { className: 'workflow-guide-title' }, stage.title),
+        h('p', { className: 'workflow-guide-copy', 'data-testid': 'interactive-guide-copy' }, stage.copy),
+        baseStage.followUp && !showingFollowUp && h('button', {
+          type: 'button',
+          className: 'workflow-guide-next',
+          'data-testid': 'interactive-guide-next',
+          onClick: function () { setShowingFollowUp(true); }
+        }, baseStage.followUp.buttonLabel)
+      )
+    );
+  }
+
+  window.BillWorkflowSpotlight = WorkflowSpotlight;
+})();

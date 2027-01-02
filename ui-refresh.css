@@ -65,11 +65,11 @@ body.bg-slate-50, #root {
 }
 #root .app-header-row { padding-top: 11px; padding-bottom: 9px; }
 #root .app-header-row h1 {
-  font-size: 18px !important;
+  font-size: calc(18px * var(--app-font-scale, 1)) !important;
   font-weight: 800 !important;
   color: var(--ui-ink) !important;
 }
-html[lang="en"] #root .app-header-row h1 { font-size: 17px !important; }
+html[lang="en"] #root .app-header-row h1 { font-size: calc(17px * var(--app-font-scale, 1)) !important; }
 #root .app-brand-name, #root [data-testid="app-pro-label"],
 #root [data-testid="app-version-label"] {
   background-image: none !important;

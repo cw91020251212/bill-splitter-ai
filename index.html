@@ -143,7 +143,7 @@
     ::-webkit-scrollbar-thumb:hover { background: #64748b; }
   </style>
   <link rel="stylesheet" href="./theme.css?v=v195-three-methods-20261231">
-  <link rel="stylesheet" href="./tutorial.css?v=v198-current-ui-guide-20270101">
+  <link rel="stylesheet" href="./tutorial.css?v=v204-workflow-spotlight-20270102">
   <!-- UI Refresh: visual-only layer. Remove this line to restore the original appearance. -->
   <link rel="stylesheet" href="./ui-refresh.css?v=v195-three-methods-20261231">
   <!-- R157: on-device sensitive-data masking before receipt sharing. -->
@@ -164,7 +164,7 @@
   <script src="./card-redaction.js?v=v195-three-methods-20261231"></script>
   <script src="./card-share-review.js?v=v195-three-methods-20261231"></script>
   <script src="./exchange-rates.js?v=v90-cross-currency-settlement"></script>
-    <script src="./tutorial.js?v=v198-current-ui-guide-20270101"></script>
+    <script src="./tutorial.js?v=v204-workflow-spotlight-20270102"></script>
   <script type="text/babel">
     const { useState, useRef, useEffect, useLayoutEffect, useMemo } = React;
     const tr = value => window.BillI18n.t(value);
@@ -4467,15 +4467,15 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
         window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
       };
       const renderTextImportReceiptAttachmentCard = (shareMode = false, remindBillPhoto = false) => (
-        <Card data-testid="imported-receipt-attachment-card" className={`!p-2 border-slate-400 bg-white ${remindBillPhoto ? '!border-amber-500 !bg-amber-50' : ''}`}>
-          {remindBillPhoto && <div data-testid="ai-import-bill-photo-reminder" role="status" aria-live="polite" className="mb-2 space-y-1 text-sm leading-relaxed text-amber-950">
-            <p className="font-bold">{bi('AI 只匯入項目，未有帳單圖片。', 'AI import includes the items, not the bill photo.')}</p>
-            <p>{bi('請補貼原帳單，分享後朋友可在同一結果連結查看。', 'Attach the original; friends can view it on the same result link.')}</p>
-            <p className="text-xs">{bi('卡號會先在本機遮蓋；核對後才加入。', 'Card numbers are masked locally; review before adding.')}</p>
+        <Card data-testid="imported-receipt-attachment-card" className="!p-2 border-slate-400 bg-white">
+          {remindBillPhoto && <div data-testid="ai-import-bill-photo-reminder" role="status" aria-live="polite" className="mb-2 space-y-1 text-sm leading-relaxed text-slate-700">
+            <p className="font-bold">{bi('帳單圖片為選填。', 'The bill photo is optional.')}</p>
+            <p>{bi('毋須附圖也可核對、認帳和計算；如想分享收據，可現在或之後加入。', 'You can review items, enter claims, and calculate without a photo. Add one now or later only if you want to share the receipt.')}</p>
+            <p className="text-xs">{bi('如加入相片，卡號會先在本機遮蓋；核對後才加入。', 'If you add a photo, card numbers are masked locally; review before adding.')}</p>
           </div>}
           <div className="space-y-1">
-            <Button data-testid="attach-receipt-image" variant={remindBillPhoto ? 'primary' : 'secondary'} className={`!w-full !py-2 ${shareMode ? '!h-[44px] !min-h-[44px] !py-1 !border-blue-500 !bg-white !text-blue-900 !text-sm !shadow-none' : remindBillPhoto ? 'host-primary !h-[44px] !min-h-[44px] !py-1 !border-emerald-900 !text-white !text-sm' : ''}`} style={shareMode ? { height: '44px', minHeight: '44px', backgroundColor: '#fff', color: '#1e3a8a', borderColor: '#3b82f6', boxShadow: 'none' } : undefined} disabled={tutorialDemo || isAnalyzing || isPreparingRedacted} onClick={() => openReceiptImagePicker(receiptAttachmentInputRef)}>
-              <Icon path={icons.fileImage} size={18}/>{bi(remindBillPhoto ? '補貼原帳單' : shareMode ? (lastImageData.length > 0 ? '再加帳單圖' : '加入帳單圖') : '後加圖片', remindBillPhoto ? 'Attach original bill' : shareMode ? (lastImageData.length > 0 ? 'Add another bill photo' : 'Add bill photo') : 'Add photo')}
+            <Button data-testid="attach-receipt-image" variant="secondary" className={`!w-full !py-2 ${shareMode ? '!h-[44px] !min-h-[44px] !py-1 !border-blue-500 !bg-white !text-blue-900 !text-sm !shadow-none' : ''}`} style={shareMode ? { height: '44px', minHeight: '44px', backgroundColor: '#fff', color: '#1e3a8a', borderColor: '#3b82f6', boxShadow: 'none' } : remindBillPhoto ? { height: '44px', minHeight: '44px' } : undefined} disabled={tutorialDemo || isAnalyzing || isPreparingRedacted} onClick={() => openReceiptImagePicker(receiptAttachmentInputRef)}>
+              <Icon path={icons.fileImage} size={18}/>{bi(remindBillPhoto ? '選填：加入帳單圖' : shareMode ? (lastImageData.length > 0 ? '再加帳單圖' : '加入帳單圖') : '後加圖片', remindBillPhoto ? 'Optional: add bill photo' : shareMode ? (lastImageData.length > 0 ? 'Add another bill photo' : 'Add bill photo') : 'Add photo')}
             </Button>
             {lastImageData.length > 0 && !shareMode && <p data-testid="receipt-attachment-status" className="text-center text-xs text-slate-600" role="status" aria-live="polite">{bi(`已加${lastImageData.length}張`, `${lastImageData.length} added`)}</p>}
           </div>
@@ -5072,8 +5072,69 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
         return list.sort((a, b) => a.level - b.level);
       }, [isOnline, uploadError, lastImageData, apiKey, step, showSettings, showTutorial, showHistory, payer, items, friendsReplies, manualClaimsEnabled, claimInfo, reconciliation, isAnalyzing, progressText, currency, detectedCurrency, exchangeRate, stepError, uiLang]);
 
+      const workflowGuideStage = useMemo(() => {
+        if (tutorialDemo || tutorialSuspended || !draftReady || !interactiveGuideEnabled || showSettings || showHistory || showTutorial || showHeaderMenu || statusExpanded || kbOpen || showRedaction || showImageActionMenu || showClaimShareDialog || showGoogleAiGuide || showExternalAiActionOverlay || showGoogleAiPasteSpotlight || shareReviewRequest || pendingItemRemoval || reviewReceiptImageIndex !== null || receiptTotalReview || cameraOpen) return null;
+        const stage = (key, target, titleZh, copyZh, titleEn, copyEn, selector, followUp) => ({
+          key, target, selector: selector || `[data-testid="${target}"]`, title: bi(titleZh, titleEn), copy: bi(copyZh, copyEn), followUp
+        });
+        if (step === 1) {
+          if (isAnalyzing) return stage('receipt-reading', showPhotoMethod ? 'ocr-progress' : 'receipt-text-import-content', '正在讀取單據', '等候讀取完成，再核對項目。', 'Reading the receipt', 'Wait for it to finish, then review the items.', showPhotoMethod ? undefined : '[data-testid="receipt-text-import-content"]');
+          if (showManualMethod) return stage('manual-start', 'start-manual', '手動輸入項目', '按「手動輸入項目」開始。', 'Enter items manually', 'Tap “Enter items manually” to begin.');
+          if (showPhotoMethod) return stage('photo-receipt', 'receipt-source-actions', '加入收據相片', '加入收據相片。', 'Add a receipt photo', 'Add a receipt photo.');
+          if (!showReceiptTextImport) return stage('receipt-method', 'toggle-receipt-text-import', '輸入收據資料', '按此開啟輸入欄。', 'Enter receipt details', 'Tap to open the text field.');
+          if (String(receiptTextDraft || '').trim()) return stage('receipt-submit', 'submit-receipt-text', '整理已有答案', '已有回答，直接按「整理這段文字」，毋須再輸入。', 'Process the saved answer', 'An answer is already here. Process it without retyping.');
+          if (googleAiClipboardPending) return stage('receipt-return', 'receipt-text-draft', '貼上 Gemini 回答', '返回後在此貼上 Gemini 回答，再按「整理這段文字」。', 'Paste Gemini’s answer', 'Paste Gemini’s answer here, then tap “Process this text.”');
+          return stage('gemini-start', 'copy-prompt-open-google-ai', '開始讀取收據', '先按「開始用 Gemini 讀收據」；完成後返回貼上回答。', 'Start reading the receipt', 'Start with Gemini, then return here and paste its answer.');
+        }
+        if (step === 2) {
+          if (legacyClaimReviewRequired) return stage('legacy-claims-review', 'confirm-legacy-claim-review', '核對認帳', '核對認帳，再按「繼續」。', 'Review claims', 'Check the claims, then continue.');
+          if (items.length === 0) return stage('add-first-item', 'add-item-primary', '新增第一項', '按「手動新增項目」開始。', 'Add the first item', 'Tap “Add item” to begin.');
+          if (stepError && statuses[0]?.action && !['G1', 'G2', 'G3', 'G4', 'S4'].includes(statuses[0].id)) return stage('step2-fix', 'interactive-guide-action', '先處理提示', '按頁底的提示按鈕查看或修正問題，再繼續核帳。', 'Resolve the notice', 'Use the notice action at the bottom to review or fix the issue before continuing.', '[data-testid="interactive-guide-action"]');
+          const missingNameIndex = items.findIndex(item => !String(item.name || '').trim());
+          if (missingNameIndex >= 0) {
+            const itemNumber = displayBillItemNumber(missingNameIndex);
+            const itemId = String(items[missingNameIndex].id).replace(/[^A-Za-z0-9_-]/g, '-');
+            return stage(stepError ? 'item-name-fix' : 'item-name-needed', 'item-name', `補上第 ${itemNumber} 項名稱`, `補上第 ${itemNumber} 項名稱。`, 'Complete item name', `Enter the name for item #${missingNameIndex + 1}.`, `#bill-item-${itemId}-name`);
+          }
+          if (taxInputError) return stage('tax-fix', 'tax-amount', '修正稅費金額', '稅費／服務費必須是 0 或以上的金額；核對後再按「下一步」。', 'Correct the fee amount', 'Tax or service fees must be a non-negative amount; check it, then tap Next.');
+          const missingPriceIndex = items.findIndex(item => String(item.price ?? '').trim() === '');
+          if (missingPriceIndex >= 0) {
+            const itemNumber = displayBillItemNumber(missingPriceIndex);
+            const itemId = String(items[missingPriceIndex].id).replace(/[^A-Za-z0-9_-]/g, '-');
+            return stage(stepError ? 'item-price-fix' : 'item-price-needed', 'item-price', `補上第 ${itemNumber} 項單價`, `補上第 ${itemNumber} 項單價；名稱已保留。`, 'Add the missing price', `Enter the price for item #${missingPriceIndex + 1}.`, `#bill-item-${itemId}-price`);
+          }
+          if (receiptWasRead && !openItemEdits[0]) return stage('receipt-item-review', 'edit-item', '核對辨認結果', '核對名稱和單價；已填內容毋須重輸。按「改」查看。', 'Review recognized items', 'Check the name and price; keep anything already filled. Tap Edit to review.');
+          if (stepError && /未收到可用認帳|No claims received yet/i.test(stepError)) {
+            if (!manualClaimsEnabled) return stage('missing-claims', 'enable-manual-claim-entry', '選擇認帳方法', '計算前需要有效認帳；可直接手動輸入，毋須先分享連結。', 'Choose how to enter claims', 'Claims are needed to calculate. Enter them manually without sharing a link first.');
+            return stage('missing-claims-input', 'claim-replies', '補上有效認帳', '輸入朋友姓名和認領項目；毋須先分享連結。', 'Add valid claims', 'Enter the names and items claimed; no link needs to be shared first.');
+          }
+          if (manualClaimsEnabled) {
+            if (!friendsReplies.trim()) return stage('manual-claims-input', 'claim-replies', '貼上認帳回覆', '輸入朋友姓名和認領項目；毋須先分享連結，再按「下一步」。', 'Enter claim replies', 'Enter the names and items claimed; no link needs to be shared first, then tap Next.');
+            return stage('step2-next', 'go-to-payer', '前往結算', '核對項目後按「下一步」。', 'Continue', 'Check the items, then tap Next.');
+          }
+          if (friendsReplies.trim()) return stage('step2-next', 'go-to-payer', '前往結算', '核對項目後按「下一步」。', 'Continue', 'Check the items, then tap Next.');
+          if (claimLinkShared || claimSession || claimRoom || hasInboundClaim) return stage('wait-for-claims', 'claim-inbox', '接收朋友認帳', '收到朋友認帳後，按「下一步」。', 'Receive claims', 'Tap Next when the claims arrive.');
+          if (receiptWasRead && openItemEdits[0]) return stage('recognized-item-ready', 'item-name', '項目資料已保留', '項目名稱和單價已保留；毋須重輸。', 'Item details preserved', 'The item name and price are already here; there is no need to re-enter them.', undefined, {
+            ...stage('recognized-item-continue', 'go-to-payer', '繼續分帳', '按「下一步」繼續。', 'Continue the split', 'Tap “Next” to continue.'),
+            buttonLabel: bi('顯示下一步指引', 'Show the next-step hint')
+          });
+          return stage('manual-claims-start', 'enable-manual-claim-entry', '手動輸入認帳', '直接手動輸入認帳；毋須先分享連結。', 'Enter claims manually', 'Enter claims manually; you do not need to share a link first.');
+        }
+        if (step === 3) {
+          if (statuses[0]?.action && ['C1', 'C2', 'C3', 'E5', 'FX1', 'S4'].includes(statuses[0].id)) return stage('calculation-fix', 'interactive-guide-action', '先處理計算提示', '按頁底提示按鈕返回認帳、重試匯率或修正其他問題；處理後再計算。', 'Resolve the calculation notice', 'Use the notice action at the bottom to return to claims, retry the rate or fix another issue before calculating.', '[data-testid="interactive-guide-action"]');
+          if (exchangeRate.status === 'loading' && detectedCurrency !== currency) return stage('wait-for-rate', 'exchange-rate-status', '等候匯率', '等匯率讀取完成。', 'Wait for the exchange rate', 'Wait for the rate to load.');
+          if (!payer.trim()) return stage('payer', 'payer-name', '填寫墊支人', '輸入先替大家付款的人。', 'Enter the payer', 'Enter who paid first.', '#payer-name');
+          return stage('calculate', 'calculate-split', '計算分帳', '按「計算」看分帳結果。', 'Calculate the split', 'Tap Calculate to see the split.');
+        }
+        if (step === 4 && results) return stage('results', 'settlement-summary', '查看分帳結果', '查看總額和每人應付金額。', 'Review the split', 'Check the total and each person’s amount due.', '[data-testid="settlement-summary"]');
+        return null;
+        }, [tutorialDemo, tutorialSuspended, draftReady, interactiveGuideEnabled, showSettings, showHistory, showTutorial, showHeaderMenu, statusExpanded, kbOpen, showRedaction, showImageActionMenu, showClaimShareDialog, showGoogleAiGuide, showExternalAiActionOverlay, showGoogleAiPasteSpotlight, shareReviewRequest, pendingItemRemoval, reviewReceiptImageIndex, receiptTotalReview, cameraOpen, step, isAnalyzing, showPhotoMethod, showManualMethod, showReceiptTextImport, receiptTextDraft, googleAiClipboardPending, items, openItemEdits, legacyClaimReviewRequired, stepError, statuses, taxInputError, manualClaimsEnabled, friendsReplies, claimLinkShared, claimSession, claimRoom, hasInboundClaim, receiptWasRead, exchangeRate.status, detectedCurrency, currency, payer, results, uiLang]);
+
       const StatusBar = ({ statuses, expanded, setExpanded, kbOpen }) => {
-          const visibleStatuses = statuses.filter(status => interactiveGuideEnabled || status.level <= 3);
+          const visibleStatuses = statuses.filter(status => interactiveGuideEnabled
+            ? !['G1', 'G2', 'G3', 'G4'].includes(status.id) && !(status.id === 'S4' && step === 2)
+            : interactiveGuideEnabled || status.level <= 3);
+          if (!visibleStatuses.length && interactiveGuideEnabled) visibleStatuses.push({ level: 6, id: 'GUIDE', main: workflowGuideStage?.title || bi('分帳流程互動引導', 'Bill workflow guide'), sub: '', action: null });
           if (!visibleStatuses.length) return null;
           const top = visibleStatuses[0];
 
@@ -5089,16 +5150,15 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
 
           return (
               <React.Fragment>
-                  {/* Keep one live, actionable guide in the existing status bar. */}
+                  {/* Keep the status region, but replace unrelated legacy prompts while the spotlight leads. */}
                   <div data-testid="status-compact-region" aria-live="polite" aria-label={interactiveGuideEnabled ? bi('分帳流程互動引導', 'Bill workflow guide') : undefined} className={`fixed bottom-0 left-0 right-0 z-30 border-t ${TONE.bg} ${TONE.border} shadow-[0_-2px_10px_rgba(0,0,0,0.05)] transition-all`} style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-                    <div data-testid={interactiveGuideEnabled ? 'interactive-guide' : undefined} data-step={interactiveGuideEnabled ? step : undefined} className={`mx-auto flex max-w-2xl items-center gap-2 px-3 ${kbOpen ? 'py-1' : 'py-2'}`}>
+                    <div data-step={interactiveGuideEnabled ? step : undefined} className={`mx-auto flex max-w-2xl items-center gap-2 px-3 ${kbOpen ? 'py-1' : 'py-2'}`}>
                       <span className="shrink-0 text-sm leading-none" aria-hidden="true">{TONE.dot}</span>
                       <button type="button" data-testid="status-bar-toggle" disabled={tutorialDemo} aria-expanded={expanded} aria-controls={expanded ? 'status-detail-dialog' : undefined} aria-label={bi(`展開系統提示：${top.main}`, `Expand status: ${top.main}`)} onClick={() => setExpanded(true)} style={{ minHeight: '44px' }} className="min-w-0 flex-1 text-left hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-700">
-                        {interactiveGuideEnabled && <span className="block text-xs font-bold text-slate-600">{bi('互動引導 · 下一步', 'Guided next step')}</span>}
                         <span className={`block font-bold text-sm leading-tight ${TONE.text}`}>{tr(top.main)} {visibleStatuses.length > 1 && <span className="opacity-70 ml-1">(+{visibleStatuses.length - 1})</span>}</span>
                         {!kbOpen && top.sub && <span className="mt-0.5 block text-sm font-medium leading-tight text-slate-700">{tr(top.sub)}</span>}
                       </button>
-                      {interactiveGuideEnabled && top.action && <button type="button" data-testid="interactive-guide-action" onClick={() => { top.action.run(); setExpanded(false); }} style={{ minHeight: '44px' }} className="shrink-0 rounded-lg border border-blue-700 bg-white px-2.5 py-2 text-sm font-bold text-blue-900 shadow-sm hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-800">{tr(top.action.label)} →</button>}
+                      {interactiveGuideEnabled && top.action && !['G1', 'G2', 'G3', 'G4'].includes(top.id) && !(top.id === 'S4' && step === 2) && <button type="button" data-testid="interactive-guide-action" onClick={() => { top.action.run(); setExpanded(false); }} style={{ minHeight: '44px' }} className="shrink-0 rounded-lg border border-blue-700 bg-white px-2.5 py-2 text-sm font-bold text-blue-900 shadow-sm hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-800">{tr(top.action.label)} →</button>}
                       {!kbOpen && <span className="hidden shrink-0 text-xs font-bold text-slate-600 sm:inline">{bi('提示', 'Guide')}</span>}
                     </div>
                   </div>
@@ -5258,6 +5318,7 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
               </div>
             </section>
           </div>}
+          {window.BillWorkflowSpotlight && <window.BillWorkflowSpotlight stage={workflowGuideStage} enabled={interactiveGuideEnabled} step={step} language={uiLang} />}
           {/* Header */}
           <header className="app-header bg-white border-b border-slate-400 sticky top-0 z-20 shadow-sm backdrop-blur-md bg-white/90">
             <div className="app-header-row w-full px-3 sm:px-4 py-3.5 flex items-center justify-between max-w-2xl mx-auto">
@@ -5476,7 +5537,7 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
                           <Button data-testid="copy-receipt-json-prompt" variant="outline" className="w-full border-slate-400 bg-white !text-sm" disabled={tutorialDemo || isAnalyzing} onClick={copyReceiptJsonImportPrompt}><Icon path={icons.copy} size={18}/>{bi('複製收據辨認提示詞', 'Copy photo-reading prompt')}</Button>
                         </div>
                         <label htmlFor="receipt-text-draft" className="step1-compact-copy block text-xs font-bold text-slate-700">{bi('已從 Gemini 返回？請在此貼上完整回答。', 'Back from Gemini? Paste the complete answer here')}</label>
-                        <p className="step1-compact-copy text-xs leading-relaxed text-slate-600">{bi('貼上後，按「整理這段文字」。整理完成後，可到第 2 步加入收據相片，方便朋友查看。', 'After pasting, tap “Process this text”. Once imported, add the receipt photo in Step 2 for friends to view.')}</p>
+                        <p className="step1-compact-copy text-xs leading-relaxed text-slate-600">{bi('貼上後，按「整理這段文字」。', 'Paste, then tap “Process this text.”')}</p>
                         <textarea id="receipt-text-draft" data-testid="receipt-text-draft" rows={5} maxLength={200000} value={receiptTextDraft} onPaste={activateExternalAiAction} onInput={event => { if (event.currentTarget.value.trim()) activateExternalAiAction(); }} onChange={event => { const value = event.target.value; setGoogleAiClipboardPending(false); setReceiptTextDraft(value); if (value.trim()) activateExternalAiAction(); else { externalAiActionHandledRef.current = false; setShowExternalAiActionOverlay(false); setShowGoogleAiPasteSpotlight(false); } }} disabled={tutorialDemo || isAnalyzing} placeholder={bi('貼上 JSON、收據文字或 AI 結果。', 'Paste JSON, receipt text, or AI output.')} className={`field-round w-full text-base text-slate-800 leading-relaxed shadow-none ${showExternalAiActionOverlay || showGoogleAiPasteSpotlight ? 'external-ai-action-target' : ''}`} />
                         <input ref={receiptTextFileInputRef} data-testid="receipt-text-file" type="file" accept=".txt,.md,.csv,.json,text/plain,text/csv,application/json" className="hidden" onChange={handleReceiptTextFileUpload} />
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -6487,7 +6548,7 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
                       }} className="mt-1 h-5 w-5 shrink-0 rounded text-brand-600 focus:ring-brand-500" />
                       <span>
                         <span className="block text-base font-bold text-slate-800">{bi('分帳流程互動引導', 'Bill workflow guide')}</span>
-                        <span className="mt-1 block text-sm leading-relaxed text-slate-700">{bi('預設開啟；底部會指出目前要做的事，並可直接前往相關位置。選擇會保存在此瀏覽器。', 'On by default. The bottom prompt shows what to do next and can take you to the relevant control. Your choice is saved in this browser.')}</span>
+                        <span className="mt-1 block text-sm leading-relaxed text-slate-700">{bi('預設開啟；背景會暗化、焦點框會突出目前控件，並按實際操作推進四步流程。此設定會保存在此瀏覽器。', 'On by default. The dimmed page, focus frame and four-step guide follow your actual actions. This setting is saved in this browser.')}</span>
                       </span>
                     </label>
                   </Card>

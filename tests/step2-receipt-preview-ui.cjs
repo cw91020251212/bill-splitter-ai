@@ -78,6 +78,8 @@ const receiptPayload = {
       }));
     });
     await page.goto(base.toString(), { waitUntil: 'domcontentloaded' });
+    const photoMethodToggle = page.getByTestId('toggle-photo-method');
+    if (await photoMethodToggle.getAttribute('aria-expanded') !== 'true') await photoMethodToggle.click();
     await page.getByTestId('receipt-upload').waitFor({ state: 'visible', timeout: 60000 });
     await page.getByTestId('receipt-upload').click();
     await page.getByTestId('receipt-image-action-menu').waitFor({ state: 'visible' });

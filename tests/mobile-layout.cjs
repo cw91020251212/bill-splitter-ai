@@ -29,9 +29,11 @@ async function initialize(page) {
     localStorage.setItem('billSplitterFirstVisitVideoHubSeenV1', '1');
     localStorage.setItem('billSplitterLanguage', 'zh-HK');
     localStorage.setItem('billSplitterHistory', '[]');
+    localStorage.setItem('billSplitterUiDisclosureV1.interactive-guide-r1', 'closed');
   });
   await page.goto(base.toString(), { waitUntil: 'networkidle', timeout: 60000 });
   await page.getByTestId('copy-prompt-open-google-ai').waitFor({ state: 'visible', timeout: 60000 });
+  assert.equal(await page.getByTestId('interactive-guide').count(), 0, 'layout test isolates the original app from the default-on workflow guide');
 }
 
 async function assertNoOverflow(page, width, label) {

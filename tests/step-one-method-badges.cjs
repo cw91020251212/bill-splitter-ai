@@ -10,8 +10,8 @@ if (!['127.0.0.1', 'localhost'].includes(base.hostname)) {
 const previewPath = process.env.PREVIEW_PATH || path.join(__dirname, 'step-one-methods-preview-390.png');
 const badgeSpecs = [
   { id: 'method-badge-ai', panel: '[data-testid="receipt-text-import"]', text: '[data-testid="receipt-text-import-title"]' },
-  { id: 'method-badge-photo', panel: '[data-testid="scan-start"] .upload-dropzone', text: '[data-testid="receipt-upload-prompt"] h3' },
-  { id: 'method-badge-manual', panel: '[data-testid="start-manual"]', text: null }
+  { id: 'method-badge-photo', panel: '[data-testid="toggle-photo-method"]', text: '[data-testid="toggle-photo-method"] > span.flex-1' },
+  { id: 'method-badge-manual', panel: '[data-testid="toggle-manual-method"]', text: '[data-testid="toggle-manual-method"] > span.flex-1' }
 ];
 const overlaps = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
@@ -29,6 +29,10 @@ const overlaps = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b
       localStorage.setItem('billSplitterHistory', '[]');
     });
     await page.goto(base.toString(), { waitUntil: 'networkidle', timeout: 60000 });
+    const photoToggle = page.getByTestId('toggle-photo-method');
+    if (await photoToggle.getAttribute('aria-expanded') !== 'true') await photoToggle.click();
+    const manualToggle = page.getByTestId('toggle-manual-method');
+    if (await manualToggle.getAttribute('aria-expanded') !== 'true') await manualToggle.click();
     await page.getByTestId('receipt-camera').waitFor({ state: 'visible', timeout: 60000 });
 
     const intro = page.getByTestId('step-one-methods-intro');
@@ -88,7 +92,7 @@ const overlaps = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b
             ariaHidden: node.getAttribute('aria-hidden')
           };
         }, spec.id);
-        assert(metrics.position === 'absolute' && metrics.offsetParentMatches, `${width}px：${spec.id} 固定錨定於自己的方法面板：${JSON.stringify(metrics)}`);
+        assert(['absolute', 'static'].includes(metrics.position) && (metrics.position === 'static' || metrics.offsetParentMatches), `${width}px：${spec.id} 留在自己的方法入口內：${JSON.stringify(metrics)}`);
         assert(metrics.x >= 8 && metrics.y >= 8, `${width}px：${spec.id} 與面板邊緣保持內縮：${JSON.stringify(metrics)}`);
         assert(Math.abs(metrics.width - metrics.height) <= 1 && metrics.width >= 18 && metrics.width <= 26, `${width}px：方法 ${index + 1} 的編號是小圓章：${JSON.stringify(metrics)}`);
         assert(metrics.ariaHidden === 'true' && (metrics.radius === '50%' || metrics.radius.includes('999')), `${width}px：${spec.id} 圓章不干擾朗讀且保持圓形：${JSON.stringify(metrics)}`);

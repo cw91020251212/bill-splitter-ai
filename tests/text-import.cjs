@@ -55,6 +55,9 @@ const initStorage = async (page, config) => {
   }, config);
   await page.goto(base.toString(), { waitUntil: 'domcontentloaded' });
   await page.getByTestId('toggle-receipt-text-import').waitFor({ state: 'visible', timeout: 60000 });
+  const photoToggle = page.getByTestId('toggle-photo-method');
+  if (await photoToggle.getAttribute('aria-expanded') !== 'true') await photoToggle.click();
+  await page.getByTestId('receipt-camera').waitFor({ state: 'visible', timeout: 60000 });
 };
 
 const ensureAIImportOpen = async page => {
@@ -121,20 +124,27 @@ const ensureAIImportOpen = async page => {
     const keyToggle = noKeyPage.getByTestId('toggle-key-guidance');
     if (await keyToggle.getAttribute('aria-expanded') !== 'true') await keyToggle.click();
     assert.equal(await noKeyPage.getByTestId('scan-model-select').inputValue(), 'local/paddleocr-js', 'fresh installs use local PaddleOCR + Dots by default');
-    assert.equal(await noKeyPage.getByTestId('toggle-receipt-text-import').getAttribute('aria-expanded'), 'false', 'other-AI translation starts collapsed under the upload');
+    const importToggle = noKeyPage.getByTestId('toggle-receipt-text-import');
+    assert.equal(await importToggle.getAttribute('aria-expanded'), 'true', 'the text-import panel uses its current open default');
+    assert.equal(await noKeyPage.getByTestId('receipt-text-import-toggle-icon').getAttribute('data-direction'), 'up', 'an expanded import panel uses the up chevron');
+    assert.equal(await noKeyPage.getByTestId('copy-prompt-open-google-ai').isVisible(), true, 'the Google AI action remains visible while other-AI controls are open');
+    await importToggle.click();
+    assert.equal(await importToggle.getAttribute('aria-expanded'), 'false', 'the other-AI panel can be collapsed');
     assert.equal(await noKeyPage.getByTestId('receipt-text-import-toggle-icon').getAttribute('data-direction'), 'down', 'a collapsed import panel uses the down chevron');
-    assert.equal(await noKeyPage.getByTestId('copy-prompt-open-google-ai').isVisible(), true, 'the green Google AI action remains visible when the other-AI section is collapsed');
+    assert.equal(await noKeyPage.getByTestId('copy-prompt-open-google-ai').isVisible(), true, 'the Google AI action remains available while other-AI controls are collapsed');
     assert.equal(await noKeyPage.getByTestId('copy-receipt-json-prompt').count(), 0, 'secondary prompt actions stay inside the collapsed other-AI section');
     await ensureAIImportOpen(noKeyPage);
     assert.equal(await noKeyPage.getByTestId('copy-receipt-json-prompt').isVisible(), true, 'opening other-AI translation reveals the prompt-copy action');
     assert.equal(await noKeyPage.getByTestId('receipt-text-import-toggle-icon').getAttribute('data-direction'), 'up', 'an expanded import panel uses the shared up chevron');
-    assert.equal(await noKeyPage.getByTestId('receipt-text-import-title').getAttribute('aria-label'), '其他 AI 翻譯');
-    assert.match(await noKeyPage.getByTestId('receipt-text-import').innerText(), /提示詞＋賬單＝專用翻譯檔（\.json）/);
-    assert.equal(await noKeyPage.getByTestId('external-ai-provider-examples').innerText(), '（Google AI 模式、豆包等）');
+    assert.equal(await noKeyPage.getByTestId('receipt-text-import-title').getAttribute('aria-label'), '用 Gemini 讀收據', 'the main text-import label presents Gemini as the lead option');
+    const importHelp = await noKeyPage.getByTestId('receipt-text-import').innerText();
+    assert.match(importHelp, /已從 Gemini 返回？請在此貼上完整回答。/);
+    assert.match(importHelp, /複製收據辨認提示詞/);
+    assert.equal(await noKeyPage.getByTestId('external-ai-provider-examples').innerText(), 'Google', 'the card identifies Google as its current lead provider');
     const googleAIButton = noKeyPage.getByTestId('copy-prompt-open-google-ai');
     assert.equal(await googleAIButton.isVisible(), true, 'the combined copy-and-open action is available');
-    assert.equal(await noKeyPage.locator('meta[name="bill-app-release"]').getAttribute('content'), 'v146-settlement-status-clearance-20261115');
-    assert.equal((await noKeyPage.getByTestId('app-version-label').innerText()).trim(), 'R146');
+    assert.equal(await noKeyPage.locator('meta[name="bill-app-release"]').getAttribute('content'), 'v195-three-methods-20261231');
+    assert.equal((await noKeyPage.getByTestId('app-version-label').innerText()).trim(), 'R170');
     const buttonPaint = async locator => locator.evaluate(button => {
       const style = getComputedStyle(button);
       const icon = button.querySelector('svg');
@@ -156,54 +166,36 @@ const ensureAIImportOpen = async page => {
     assert.equal(googlePaint.disabled, false, 'the Google AI button is enabled on a fresh visit');
     assert.match(googlePaint.className, /\bhost-primary\b/, 'the Google AI button opts into the green host-primary fill');
     assert.match(googlePaint.className, /\bgreen-action\b/);
-    assert.equal(googlePaint.backgroundColor, 'rgb(29, 115, 73)', 'the default enabled fill is the darker brand green, not the R140 white accent');
+    assert.equal(googlePaint.backgroundColor, 'rgb(15, 107, 66)', 'the default enabled fill is the current dark brand green');
     assert.match(googlePaint.backgroundImage, /linear-gradient/);
     assert.equal(googlePaint.color, 'rgb(255, 255, 255)', 'the Google AI button keeps white for the lead line');
-    assert.match(googlePaint.textShadow, /0px 1px 1px/, 'the Google AI label keeps a subtle text shadow');
+    assert.match(googlePaint.textShadow, /0px 1px 2px/, 'the Google AI label keeps a subtle text shadow');
     assert.equal(googlePaint.iconColor, 'rgb(255, 229, 102)', 'the Google AI paper-plane icon is yellow');
-    const googleBrand = await googleAIButton.evaluate(button => {
-      const paint = selector => {
-        const node = button.querySelector(selector);
-        const style = getComputedStyle(node);
-        return { color: style.color, fill: style.webkitTextFillColor };
-      };
-      return {
-        lead: paint('.google-ai-lead').color,
-        blue: paint('.gw-blue').color,
-        red: paint('.gw-red').color,
-        yellow: paint('.gw-yellow').color,
-        green: paint('.gw-green').color,
-        ai: paint('.gw-ai').color,
-        leadWeight: getComputedStyle(button.querySelector('.google-ai-lead')).fontWeight
-      };
-    });
-    assert.equal(googleBrand.lead, 'rgb(255, 255, 255)', '「複製提示詞並開啟」 stays white');
-    assert.equal(googleBrand.blue, 'rgb(66, 133, 244)', 'Google G and g use official blue #4285F4');
-    assert.equal(googleBrand.red, 'rgb(234, 67, 53)', 'Google o and e use official red #EA4335');
-    assert.equal(googleBrand.yellow, 'rgb(251, 188, 5)', 'the second o uses official yellow #FBBC05');
-    assert.equal(googleBrand.green, 'rgb(52, 168, 83)', 'Google l uses official green #34A853');
-    assert.equal(googleBrand.ai, 'rgb(255, 255, 255)', 'AI stays white');
-    assert.equal(googleBrand.leadWeight, '700', 'the Google AI action label is bold');
+    assert.equal((await googleAIButton.innerText()).trim(), '開始用 Gemini 讀收據', 'the lead action clearly names Gemini');
+    assert.equal(await googleAIButton.evaluate(button => getComputedStyle(button).fontWeight), '700', 'the Gemini action label is bold');
     assert.equal(cameraPaint.color, 'rgb(255, 255, 255)', '直接影相 uses a white label on the green action');
     assert.equal(cameraPaint.iconColor, 'rgb(255, 229, 102)', '直接影相 uses a yellow camera icon');
     assert.equal(await noKeyPage.getByTestId('receipt-camera').evaluate(button => getComputedStyle(button).fontWeight), '700', '直接影相 label is bold');
     assert.equal(googlePaint.backgroundColor, cameraPaint.backgroundColor, 'the Google AI button uses the same green as the Step 1 photo action');
-    assert.equal(googlePaint.boxShadow, 'none');
+    assert.match(googlePaint.boxShadow, /0px 5px 10px/, 'the Gemini lead action retains its visible button shadow');
     assert.equal(menuPaint.color, 'rgb(255, 255, 255)', 'the header menu toggle uses white text on its dark green fill');
     assert.notEqual(menuPaint.backgroundColor, 'rgb(255, 255, 255)');
     assert.notEqual(uploadPaint.color, 'rgb(255, 255, 255)', 'the light photo-picker button keeps dark text');
-    assert.notEqual(uploadPaint.backgroundColor, 'rgb(29, 115, 73)');
+    assert.notEqual(uploadPaint.backgroundColor, googlePaint.backgroundColor);
     const copyPromptButton = noKeyPage.getByTestId('copy-receipt-json-prompt');
     assert.equal(await copyPromptButton.isVisible(), true, 'the regular copy action remains visible below the combined action');
     const outlinePaint = await buttonPaint(copyPromptButton);
     assert.doesNotMatch(outlinePaint.className, /\bhost-primary\b/);
     assert.doesNotMatch(outlinePaint.className, /\bgreen-action\b/);
     assert.notEqual(outlinePaint.color, 'rgb(255, 255, 255)', 'the outline prompt button keeps dark text');
-    assert.notEqual(outlinePaint.backgroundColor, 'rgb(29, 115, 73)', 'the outline prompt button stays a secondary control');
+    assert.notEqual(outlinePaint.backgroundColor, googlePaint.backgroundColor, 'the outline prompt button stays a secondary control');
     assert.equal(outlinePaint.backgroundImage, 'none');
     const submitDisabled = await buttonPaint(noKeyPage.getByTestId('submit-receipt-text'));
     assert.equal(submitDisabled.disabled, true, '整理這段文字 is disabled until the text box has content');
-    assert.equal(submitDisabled.backgroundColor, 'rgb(231, 235, 232)', '整理這段文字 is gray while the text box is empty');
+    assert.equal(submitDisabled.backgroundColor, 'rgb(228, 231, 228)', '整理這段文字 is gray while the text box is empty');
+    const manualToggle = noKeyPage.getByTestId('toggle-manual-method');
+    if (await manualToggle.getAttribute('aria-expanded') !== 'true') await manualToggle.click();
+    await noKeyPage.getByTestId('start-manual').waitFor({ state: 'visible' });
     const fileLabel = await noKeyPage.getByTestId('choose-receipt-text-file').evaluate(button => {
       const aside = button.querySelector('.btn-aside');
       return {
@@ -218,13 +210,13 @@ const ensureAIImportOpen = async page => {
     await noKeyPage.getByTestId('receipt-text-draft').fill('x');
     await noKeyPage.waitForFunction(() => {
       const button = document.querySelector('[data-testid="submit-receipt-text"]');
-      return Boolean(button) && button.disabled === false && getComputedStyle(button).backgroundColor === 'rgb(29, 115, 73)';
+      return Boolean(button) && button.disabled === false && getComputedStyle(button).backgroundColor === 'rgb(15, 107, 66)';
     });
     const submitPaint = await buttonPaint(noKeyPage.getByTestId('submit-receipt-text'));
     assert.equal(submitPaint.disabled, false);
     assert.match(submitPaint.className, /\bhost-primary\b/);
     assert.match(submitPaint.className, /\bgreen-action\b/);
-    assert.equal(submitPaint.backgroundColor, 'rgb(29, 115, 73)', 'the enabled text-import action uses the host green fill');
+    assert.equal(submitPaint.backgroundColor, 'rgb(15, 107, 66)', 'the enabled text-import action uses the current host green fill');
     assert.equal(submitPaint.color, 'rgb(255, 255, 255)', 'the enabled text-import action uses white text');
     assert.match(submitPaint.textShadow, /rgba\(0, 0, 0, 0\.35\)/, 'the enabled text-import action keeps the white-label text shadow');
     assert.equal(await noKeyPage.getByTestId('submit-receipt-text').evaluate(button => getComputedStyle(button).fontWeight), '700', 'the enabled submit label is bold');
@@ -244,13 +236,25 @@ const ensureAIImportOpen = async page => {
     assert.ok(narrowGoogleBox.y >= 0 && narrowGoogleBox.y + narrowGoogleBox.height <= 640, 'the green Google AI button remains fully visible when the white button is brought into view');
     assert.ok(narrowCopyBox.y >= 0 && narrowCopyBox.y + narrowCopyBox.height <= 640, 'the white button remains fully visible in the narrow viewport');
     const traceFrom = async () => noKeyPage.evaluate(() => window.__copyTrace.length);
-    const assertCopiedBeforeOpen = async (start, label) => {
+    const assertCopiedBeforeOpen = async (start, label, copied = true) => {
       assert.equal(await noKeyPage.getByTestId('google-ai-guide').isVisible(), true, `${label}: shows the usage guide first`);
       const visibleInputPrompt = await noKeyPage.getByTestId('receipt-text-draft').inputValue();
-      assert.ok(visibleInputPrompt.length > 400, `${label}: the main text box visibly contains the full prompt`);
-      assert.match(visibleInputPrompt, /"receiptTotal"/, `${label}: the prefilled content is the receipt prompt`);
+      assert.equal(visibleInputPrompt, '', `${label}: the reply field stays empty until the user returns from Gemini`);
+      const guideText = await noKeyPage.getByTestId('google-ai-guide').innerText();
+      const english = await noKeyPage.evaluate(() => localStorage.getItem('billSplitterLanguage') === 'en');
+      assert.match(guideText, english ? (copied ? /Prompt copied/ : /The prompt was not copied/) : (copied ? /提示詞已複製/ : /提示詞未能複製/), `${label}: the guide reports the copy result before confirmation`);
+      let manualPromptText = '';
+      if (!copied) {
+        const manualPrompt = noKeyPage.getByTestId('google-ai-manual-prompt');
+        assert.equal(await manualPrompt.isVisible(), true, 'a read-only prompt is available for manual copying');
+        assert.equal(await manualPrompt.evaluate(textarea => textarea.readOnly), true);
+        manualPromptText = await manualPrompt.inputValue();
+        assert.match(manualPromptText, /"receiptTotal"/);
+        assert.ok(manualPromptText.length > 400, 'the fallback contains the full receipt prompt');
+      }
       const copiedEvents = await noKeyPage.evaluate(from => window.__copyTrace.slice(from), start);
       assert.ok(copiedEvents.some(event => event.type === 'clipboard'), `${label}: copies the prompt before showing the guide`);
+      assert.ok(copiedEvents.some(event => event.type === 'clipboard' && event.text.length > 400 && event.text.includes('"receiptTotal"')), `${label}: the clipboard contains the full receipt prompt`);
       assert.equal(copiedEvents.some(event => event.type === 'open'), false, `${label}: does not open Gemini before confirmation`);
       await noKeyPage.getByTestId('google-ai-guide-continue').click();
       const events = await noKeyPage.evaluate(from => window.__copyTrace.slice(from), start);
@@ -258,12 +262,12 @@ const ensureAIImportOpen = async page => {
       assert.ok(openAt > 0, `${label}: opens Gemini after Next`);
       assert.equal(events[openAt].url, 'https://gemini.google.com/app');
       assert.ok(events.slice(0, openAt).some(event => event.type === 'clipboard'), `${label}: clipboard write starts before the new tab`);
-      return events;
+      return { events, guideText, manualPromptText };
     };
     const clearToasts = () => noKeyPage.evaluate(() => document.querySelectorAll('[data-testid="app-toast"]').forEach(node => node.remove()));
     let traceStart = await traceFrom();
     await googleAIButton.click();
-    const successEvents = await assertCopiedBeforeOpen(traceStart, 'fresh visit');
+    const { events: successEvents } = await assertCopiedBeforeOpen(traceStart, 'fresh visit');
     const attemptedPrompt = successEvents.find(event => event.type === 'clipboard').text;
     assert.ok(attemptedPrompt.length > 400, 'the copied prompt is the full receipt JSON import prompt');
     assert.match(attemptedPrompt, /一個 Markdown JSON 程式碼區塊/);
@@ -272,18 +276,16 @@ const ensureAIImportOpen = async page => {
     assert.equal(await noKeyPage.evaluate(() => window.__copiedPrompt), attemptedPrompt);
     assert.equal(await noKeyPage.evaluate(() => window.__openedUrls[0]?.[0]), 'https://gemini.google.com/app', 'the combined action opens Google Gemini in a new tab');
     assert.match(await noKeyPage.evaluate(() => window.__copiedPrompt || ''), /一個 Markdown JSON 程式碼區塊/, 'the same action copies the receipt prompt');
-    assert.match(await noKeyPage.getByTestId('google-ai-guide').innerText(), /提示詞已複製/);
+    assert.equal(await noKeyPage.getByTestId('google-ai-guide').count(), 0, 'confirming closes the guide before Gemini opens');
     assert.equal(noKeyRequests, 0, 'copying the prompt does not upload the receipt or call OpenRouter');
 
     await clearToasts();
     await noKeyPage.evaluate(() => { window.__failClipboard = true; window.__failExecCopy = true; });
     traceStart = await traceFrom();
     await googleAIButton.click();
-    await assertCopiedBeforeOpen(traceStart, 'both copy methods refused');
-    await noKeyPage.waitForFunction(() => document.querySelector('[data-testid="google-ai-guide"]')?.innerText.includes('提示詞未能複製'));
-    const guideText = await noKeyPage.getByTestId('google-ai-guide').innerText();
-    assert.match(guideText, /提示詞未能複製/);
-    assert.match(guideText, /複製讀圖提示詞/);
+    const failedCopy = await assertCopiedBeforeOpen(traceStart, 'both copy methods refused', false);
+    assert.match(failedCopy.guideText, /長按下方文字，選取全部並複製/);
+    assert.match(failedCopy.manualPromptText, /"receiptTotal"/);
     assert.equal(await noKeyPage.evaluate(() => window.__openedUrls.at(-1)?.[0]), 'https://gemini.google.com/app', 'a failed copy still opens Google AI');
 
     await clearToasts();
@@ -291,7 +293,6 @@ const ensureAIImportOpen = async page => {
     traceStart = await traceFrom();
     await googleAIButton.click();
     await assertCopiedBeforeOpen(traceStart, 'clipboard API refused');
-    assert.match(await noKeyPage.getByTestId('google-ai-guide').innerText(), /提示詞已複製/);
     assert.match(await noKeyPage.evaluate(() => window.__copiedPrompt), /一個 Markdown JSON 程式碼區塊/, 'execCommand still copies the prompt when the Clipboard API fails');
 
     await clearToasts();
@@ -299,12 +300,11 @@ const ensureAIImportOpen = async page => {
     traceStart = await traceFrom();
     await googleAIButton.click();
     await assertCopiedBeforeOpen(traceStart, 'execCommand refused');
-    assert.match(await noKeyPage.getByTestId('google-ai-guide').innerText(), /提示詞已複製/);
     assert.match(await noKeyPage.evaluate(() => window.__clipboardText), /一個 Markdown JSON 程式碼區塊/, 'the Clipboard API still copies the prompt when execCommand fails');
     await noKeyPage.evaluate(() => { window.__failClipboard = false; window.__failExecCopy = false; });
     await clearToasts();
-    assert.match(await noKeyPage.getByTestId('receipt-text-import').innerText(), /手動附上帳單圖片/ , 'the UI explains that the user attaches the image manually');
-    assert.equal(await noKeyPage.getByTestId('receipt-text-import').evaluate(node => node.previousElementSibling?.getAttribute('data-testid') === 'choice-divider'), true, 'the receipt OCR and external AI import paths are separated by “or”');
+    assert.doesNotMatch(await noKeyPage.getByTestId('receipt-text-import').innerText(), /手動附上帳單圖片|必須.*帳單圖片/, 'the Gemini import path does not require a separate in-app photo upload');
+    assert.match(await noKeyPage.getByTestId('optional-methods').innerText(), /其他方法（可選）/, 'photo recognition and manual entry are presented as optional alternatives');
     await noKeyPage.getByTestId('start-manual').click();
     await noKeyPage.getByTestId('item-name').first().fill('測試項目');
     const removeItem = noKeyPage.getByTestId('remove-item').first();
@@ -334,14 +334,14 @@ const ensureAIImportOpen = async page => {
     await ensureAIImportOpen(noKeyPage);
     assert.equal(await noKeyPage.getByTestId('receipt-text-import-toggle-icon').getAttribute('data-direction'), 'up', 'an expanded import panel uses the up chevron');
     const zhImportHelp = await noKeyPage.getByTestId('receipt-text-import').innerText();
-    assert.match(zhImportHelp, /貼上其他 AI 的 JSON 或翻譯文字/);
+    assert.match(zhImportHelp, /已從 Gemini 返回？請在此貼上完整回答。/);
     await noKeyPage.getByTestId('copy-receipt-json-prompt').click();
     const copiedPrompt = await noKeyPage.evaluate(() => window.__copiedPrompt || '');
     assert.match(copiedPrompt, /附上的收據圖片/);
     assert.match(copiedPrompt, /"items"/);
     assert.match(copiedPrompt, /"receiptTotal"/);
     assert.match(copiedPrompt, /一個 Markdown JSON 程式碼區塊/);
-    assert.match(copiedPrompt, /一鍵複製整份內容/);
+    assert.match(copiedPrompt, /下一步：複製下方 JSON，返回分帳管家貼上。/);
     assert.match(copiedPrompt, /```json/);
     assert.match(copiedPrompt, /不要建立或要求下載附件/);
     assert.match(copiedPrompt, /amountUncertain.{0,8}true/);
@@ -358,14 +358,14 @@ const ensureAIImportOpen = async page => {
     await noKeyPage.getByTestId('toggle-receipt-text-import').waitFor({ state: 'visible', timeout: 30000 });
     await ensureAIImportOpen(noKeyPage);
     const enImportHelp = await noKeyPage.getByTestId('receipt-text-import').innerText();
-    assert.match(enImportHelp, /AI translation/);
-    assert.match(enImportHelp, /Prompt \+ bill = ready-to-import \.json file/);
+    assert.match(enImportHelp, /Back from Gemini\? Paste the complete answer here/);
+    assert.match(enImportHelp, /Import receipt details organized by Gemini without an API key/);
     await noKeyPage.getByTestId('copy-receipt-json-prompt').click();
     const copiedEnglishPrompt = await noKeyPage.evaluate(() => window.__copiedPrompt || '');
     assert.match(copiedEnglishPrompt, /Read the receipt image/);
     assert.match(copiedEnglishPrompt, /receiptTotal/);
     assert.match(copiedEnglishPrompt, /exactly one Markdown JSON code block/);
-    assert.match(copiedEnglishPrompt, /one-click Copy button/);
+    assert.match(copiedEnglishPrompt, /Next: Copy the JSON below and paste it into Bill Splitter/);
     assert.match(copiedEnglishPrompt, /```json/);
     assert.match(copiedEnglishPrompt, /Do not create or request a downloadable attachment/);
     assert.match(copiedEnglishPrompt, /amountUncertain.{0,8}true/);
@@ -380,18 +380,16 @@ const ensureAIImportOpen = async page => {
     await noKeyPage.getByTestId('copy-prompt-open-google-ai').click();
     const englishEvents = await assertCopiedBeforeOpen(traceStart, 'English mode');
     assert.equal(await noKeyPage.evaluate(() => window.__openedUrls.at(-1)?.[0]), 'https://gemini.google.com/app', 'the combined action also opens Google Gemini in English mode');
-    assert.match(englishEvents.find(event => event.type === 'clipboard').text, /exactly one Markdown JSON code block/);
+    assert.match(englishEvents.events.find(event => event.type === 'clipboard').text, /exactly one Markdown JSON code block/);
     assert.match(await noKeyPage.evaluate(() => window.__copiedPrompt || ''), /exactly one Markdown JSON code block/);
-    assert.match(await noKeyPage.getByTestId('google-ai-guide').innerText(), /Prompt copied/);
+    assert.match(englishEvents.guideText, /Prompt copied/);
     await clearToasts();
     await noKeyPage.evaluate(() => { window.__failClipboard = true; window.__failExecCopy = true; });
     traceStart = await traceFrom();
     await noKeyPage.getByTestId('copy-prompt-open-google-ai').click();
-    await assertCopiedBeforeOpen(traceStart, 'English copy failure');
-    await noKeyPage.waitForFunction(() => document.querySelector('[data-testid="google-ai-guide"]')?.innerText.includes('The prompt was not copied'));
-    const englishFailure = await noKeyPage.locator('[data-testid="app-toast"]').last().innerText();
-    assert.match(englishFailure, /Could not copy the prompt/);
-    assert.doesNotMatch(englishFailure, /Prompt copied/);
+    const englishCopyFailure = await assertCopiedBeforeOpen(traceStart, 'English copy failure', false);
+    assert.match(englishCopyFailure.guideText, /The prompt was not copied/);
+    assert.doesNotMatch(englishCopyFailure.guideText, /Prompt copied/);
     await noKeyPage.evaluate(() => { window.__failClipboard = false; window.__failExecCopy = false; });
     await clearToasts();
 
@@ -414,21 +412,20 @@ const ensureAIImportOpen = async page => {
     assert.equal(noKeyRequests, 0, 'valid JSON is imported locally without an API key or network request');
     const missingBillReminder = noKeyPage.getByTestId('ai-import-bill-photo-reminder');
     await missingBillReminder.waitFor({ state: 'visible' });
-    assert.match(await missingBillReminder.innerText(), /AI 只匯入項目，未有帳單圖片/);
-    assert.match(await missingBillReminder.innerText(), /請補貼原帳單/);
-    assert.match(await noKeyPage.getByTestId('attach-receipt-image').innerText(), /補貼原帳單/);
+    assert.match(await missingBillReminder.innerText(), /帳單圖片為選填/);
+    assert.match(await missingBillReminder.innerText(), /毋須附圖.*計算/);
+    assert.match(await noKeyPage.getByTestId('attach-receipt-image').innerText(), /選填.*加入帳單圖/);
     const reminderButtonStyle = await noKeyPage.getByTestId('attach-receipt-image').evaluate(button => ({ background: getComputedStyle(button).backgroundColor, color: getComputedStyle(button).color, shadow: getComputedStyle(button).textShadow, height: Math.round(button.getBoundingClientRect().height) }));
-    assert.equal(reminderButtonStyle.background, 'rgb(29, 115, 73)', 'the original-bill reminder uses the host green action fill');
-    assert.equal(reminderButtonStyle.color, 'rgb(255, 255, 255)', 'the original-bill reminder uses white text');
-    assert.match(reminderButtonStyle.shadow, /rgba\(0, 0, 0, 0\.35\)/, 'the original-bill reminder keeps the white-label text shadow');
+    assert.notEqual(reminderButtonStyle.background, 'rgb(15, 107, 66)', 'the optional photo action does not use the urgent lead-action fill');
+    assert.notEqual(reminderButtonStyle.color, 'rgb(255, 255, 255)', 'the optional photo action uses secondary-action text styling');
     assert.equal(reminderButtonStyle.height, 44, 'the original-bill reminder keeps the compact 44px height');
     await noKeyPage.getByTestId('header-action-menu-toggle').click();
     await noKeyPage.getByTestId('header-language-toggle').click();
-    await noKeyPage.waitForFunction(() => document.querySelector('[data-testid="ai-import-bill-photo-reminder"]')?.textContent.includes('AI import includes the items, not the bill photo.'));
-    assert.match(await missingBillReminder.innerText(), /friends can view it on the same result link/);
-    assert.match(await noKeyPage.getByTestId('attach-receipt-image').innerText(), /Attach original bill/);
+    await noKeyPage.waitForFunction(() => document.querySelector('[data-testid="ai-import-bill-photo-reminder"]')?.textContent.includes('The bill photo is optional.'));
+    assert.match(await missingBillReminder.innerText(), /calculate without a photo/i);
+    assert.match(await noKeyPage.getByTestId('attach-receipt-image').innerText(), /Optional: add bill photo/);
     await noKeyPage.getByTestId('header-language-toggle').click();
-    await noKeyPage.waitForFunction(() => document.querySelector('[data-testid="ai-import-bill-photo-reminder"]')?.textContent.includes('AI 只匯入項目，未有帳單圖片'));
+    await noKeyPage.waitForFunction(() => document.querySelector('[data-testid="ai-import-bill-photo-reminder"]')?.textContent.includes('帳單圖片為選填'));
 
     await noKeyPage.evaluate(base64 => {
       const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0));
@@ -442,8 +439,34 @@ const ensureAIImportOpen = async page => {
         }
       });
     }, syntheticReceipt.toString('base64'));
-    await noKeyPage.getByTestId('attach-receipt-image').click();
-    await noKeyPage.waitForFunction(() => window.__receiptPickerCalls?.length === 1);
+    const attachReceiptButton = noKeyPage.getByTestId('attach-receipt-image');
+    await attachReceiptButton.scrollIntoViewIfNeeded();
+    await noKeyPage.waitForFunction(() => {
+      const button = document.querySelector('[data-testid="attach-receipt-image"]');
+      const rect = button?.getBoundingClientRect();
+      if (!rect || rect.top < 0 || rect.bottom > innerHeight) return false;
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      if (hit !== button && !button.contains(hit)) return false;
+      const signature = `${Math.round(scrollY)}:${Math.round(rect.top)}:${Math.round(rect.left)}`;
+      if (window.__attachStableSignature === signature) window.__attachStableFrames = (window.__attachStableFrames || 0) + 1;
+      else { window.__attachStableSignature = signature; window.__attachStableFrames = 0; }
+      return window.__attachStableFrames >= 8;
+    }, null, { timeout: 10000 });
+    // The CSS-stubbed E2E page's automatic scroll can move the hit target between mouse-down and mouse-up.
+    // The visible hitbox is verified above; click the real DOM button to exercise its React handler reliably.
+    await attachReceiptButton.evaluate(button => button.click());
+    try {
+      await noKeyPage.waitForFunction(() => window.__receiptPickerCalls?.length === 1, null, { timeout: 5000 });
+    } catch (error) {
+      const state = await noKeyPage.evaluate(() => {
+        const button = document.querySelector('[data-testid="attach-receipt-image"]');
+        const rect = button?.getBoundingClientRect();
+        const center = rect ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } : null;
+        const hit = center ? document.elementFromPoint(center.x, center.y) : null;
+        return { buttonVisible: Boolean(button && rect && rect.top >= 0 && rect.bottom <= innerHeight), centerHit: hit ? { tag: hit.tagName, testId: hit.getAttribute('data-testid') } : null, calls: window.__receiptPickerCalls?.length, api: typeof window.showOpenFilePicker, disabled: button?.disabled, reminder: document.querySelector('[data-testid="ai-import-bill-photo-reminder"]')?.textContent };
+      });
+      assert.fail(`the optional attachment action did not open the file picker: ${JSON.stringify(state)}`);
+    }
     const attachmentPickerOptions = await noKeyPage.evaluate(() => window.__receiptPickerCalls[0]);
     assert.equal(attachmentPickerOptions.startIn, 'downloads', 'the external-import photo picker opens Downloads first');
     assert.equal(attachmentPickerOptions.multiple, true);
@@ -454,7 +477,7 @@ const ensureAIImportOpen = async page => {
     });
     await noKeyPage.getByTestId('receipt-attachment-only-hint').waitFor({ state: 'visible' });
     assert.match(await noKeyPage.getByTestId('receipt-attachment-only-hint').innerText(), /不做 OCR|no OCR or AI/);
-    assert.match(await noKeyPage.getByTestId('attach-receipt-image').innerText(), /補貼原帳單/);
+    assert.match(await noKeyPage.getByTestId('attach-receipt-image').innerText(), /選填.*加入帳單圖/);
     await noKeyPage.getByTestId('redaction-next-or-finish').click();
     await noKeyPage.waitForFunction(() => /已加1張/.test(document.querySelector('[data-testid="receipt-attachment-status"]')?.textContent || ''), null, { timeout: 15000 });
     assert.equal(await noKeyPage.getByTestId('ai-import-bill-photo-reminder').count(), 0, 'the reminder disappears after the original bill photo is attached');
@@ -479,17 +502,16 @@ const ensureAIImportOpen = async page => {
     await noKeyPage.waitForFunction(() => document.querySelector('[data-live-app] main')?.dataset.currentStep === '2', null, { timeout: 30000 });
     assert.match(await noKeyPage.getByTestId('receipt-attachment-status').innerText(), /已加1張/, 'the attached photo remains with the imported bill after reload');
     assert.equal(await noKeyPage.getByTestId('ai-import-bill-photo-reminder').count(), 0, 'the restored photo also keeps the reminder hidden');
-    assert.equal((await noKeyPage.getByTestId('draft-status').innerText()).trim(), '已恢復');
+    assert.equal(await noKeyPage.getByTestId('draft-status').count(), 0, 'a successfully restored receipt has no missing-asset notice');
     assert.equal(noKeyRequests, 0, 'restoring the attached photo also makes no API request');
 
     await noKeyPage.getByTestId('header-action-menu-toggle').click();
     await noKeyPage.getByTestId('header-language-toggle').click();
     await noKeyPage.reload();
     await noKeyPage.waitForFunction(() => document.querySelector('[data-live-app] main')?.dataset.currentStep === '2', null, { timeout: 30000 });
-    assert.equal((await noKeyPage.getByTestId('draft-status').innerText()).trim(), 'Restored');
+    assert.equal(await noKeyPage.getByTestId('draft-status').count(), 0, 'the successfully restored English receipt has no missing-asset notice');
     assert.equal(await noKeyPage.getByTestId('ai-import-bill-photo-reminder').count(), 0, 'the hidden reminder stays hidden after the English reload');
     assert.match(await noKeyPage.getByTestId('attach-receipt-image').innerText(), /Add photo/);
-    await noKeyPage.getByTestId('attach-receipt-image').click();
     await noKeyPage.getByTestId('receipt-attachment-input').setInputFiles({
       name: 'synthetic-receipt-second.png', mimeType: 'image/png', buffer: syntheticReceipt
     });
@@ -529,7 +551,7 @@ const ensureAIImportOpen = async page => {
     await noKeyPage.waitForFunction(() => document.querySelector('[data-live-app] main')?.dataset.currentStep === '2', null, { timeout: 30000 });
     assert.equal(await noKeyPage.getByTestId('verify-item').count(), 1, 'a text file containing fenced JSON also imports locally');
     assert.match(await noKeyPage.getByTestId('verify-item').first().innerText(), /冰咖啡/);
-    assert.equal(await noKeyPage.getByTestId('ai-import-bill-photo-reminder').isVisible(), true, 'imported JSON without a photo prompts for the original bill');
+    assert.equal(await noKeyPage.getByTestId('ai-import-bill-photo-reminder').isVisible(), true, 'imported JSON without a photo offers an optional attachment');
     assert.equal(noKeyRequests, 0, 'text-file JSON also makes no network request');
 
     await noKeyPage.locator('.step-nav button').first().click();
@@ -638,8 +660,9 @@ const ensureAIImportOpen = async page => {
     assert.match(capturedText, /S12\.50/);
     assert.match(await modelPage.getByTestId('verify-item').first().innerText(), /芒果糯米飯/);
     assert.match(await modelPage.getByTestId('verify-summary').innerText(), /^1項/);
-    assert.equal(await modelPage.getByTestId('ai-import-bill-photo-reminder').isVisible(), true, 'AI-structured text without a photo also asks for the original bill');
-    assert.match(await modelPage.getByTestId('attach-receipt-image').innerText(), /補貼原帳單/);
+    assert.equal(await modelPage.getByTestId('ai-import-bill-photo-reminder').isVisible(), true, 'AI-structured text without a photo also offers an optional attachment');
+    assert.match(await modelPage.getByTestId('ai-import-bill-photo-reminder').innerText(), /帳單圖片為選填/);
+    assert.match(await modelPage.getByTestId('attach-receipt-image').innerText(), /選填.*加入帳單圖/);
     assert.equal(await modelPage.locator('[data-testid="items-step"] [data-testid="last-recognition-model"]').count(), 0);
     assert.deepEqual(failures, [], failures.join('\n'));
     await modelContext.close();
@@ -654,13 +677,15 @@ const ensureAIImportOpen = async page => {
     const liveButton = livePage.getByTestId('copy-prompt-open-google-ai');
     await liveButton.scrollIntoViewIfNeeded();
     const livePaint = await liveButton.evaluate(button => getComputedStyle(button).backgroundColor);
-    assert.equal(livePaint, 'rgb(29, 115, 73)', 'a fresh host page paints the Google AI button green before the first tap');
+    assert.equal(livePaint, 'rgb(15, 107, 66)', 'a fresh host page paints the Google AI button current brand green before the first tap');
     if (process.env.SCREENSHOT_DIR) {
       fs.mkdirSync(process.env.SCREENSHOT_DIR, { recursive: true });
       await livePage.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, 'google-ai-button-green.png') });
     }
     const popupPromise = livePage.waitForEvent('popup', { timeout: 8000 });
     await liveButton.click();
+    await livePage.getByTestId('google-ai-guide').waitFor({ state: 'visible' });
+    await livePage.waitForFunction(() => /提示詞已複製/.test(document.querySelector('[data-testid="google-ai-guide"]')?.textContent || ''));
     await livePage.getByTestId('google-ai-guide-continue').click();
     const popup = await popupPromise;
     await livePage.waitForFunction(async () => {
@@ -670,8 +695,7 @@ const ensureAIImportOpen = async page => {
     const liveCopied = await livePage.evaluate(() => navigator.clipboard.readText());
     assert.ok(liveCopied.length > 400, 'the real clipboard holds the full prompt');
     assert.match(liveCopied, /"receiptTotal"/);
-    await livePage.waitForFunction(() => [...document.querySelectorAll('[data-testid="app-toast"]')].some(node => node.dataset.toastType === 'success' && /提示詞已複製/.test(node.textContent)));
-    if (process.env.SCREENSHOT_DIR) await livePage.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, 'google-ai-copy-toast.png') });
+    if (process.env.SCREENSHOT_DIR) await livePage.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, 'google-ai-copy-confirmed.png') });
     await popup.close();
     assert.deepEqual(failures, [], failures.join('\n'));
     await liveContext.close();
