@@ -1264,6 +1264,17 @@ The reply is incomplete if it ends at the JSON object or the closing code fence.
     // instance stays mounted (including unsaved fields and accordion state).
     const TUTORIAL_ITEMS = [{ id: '01', name: '招牌炒飯', nameEn: 'Signature fried rice', original: 'Signature fried rice', price: '120', qty: 1, total: 120, totalQty: null, unit: '' }];
     const TUTORIAL_REPLIES = '姓名：阿明\n01 = 2\n\n姓名：Cathy\n01 = 1';
+    const ORGANIZER_UNIT_OPTIONS = [
+      { value: '份', zh: '份', en: 'portions' },
+      { value: '杯', zh: '杯', en: 'cups' },
+      { value: '碗', zh: '碗', en: 'bowls' },
+      { value: '件', zh: '件', en: 'pieces' },
+      { value: '碟', zh: '碟', en: 'plates' },
+      { value: '瓶', zh: '瓶', en: 'bottles' },
+      { value: '罐', zh: '罐', en: 'cans' },
+      { value: '包', zh: '包', en: 'packs' },
+      { value: '串', zh: '串', en: 'skewers' }
+    ];
 
     function App({ tutorialDemo = false, tutorialStage = '', tutorialSuspended = false, onStartTutorial, onTutorialAction } = {}) {
       const [uiLang, setUiLang] = useState(() => window.BillI18n.language);
@@ -5805,7 +5816,11 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
                         </div>
                         <div>
                           <label htmlFor={itemFieldId('unit')} className="text-base font-bold text-slate-700 uppercase tracking-wider mb-1.5 block">{bi('單位（選填）', 'Unit (optional)')}</label>
-                          <input id={itemFieldId('unit')} type="text" value={item.unit || ''} onChange={(e) => updateItem(idx, 'unit', e.target.value)} className="field-round w-full text-base font-semibold text-slate-800 outline-none" placeholder={bi('件、杯、碟', 'e.g. item, cup, plate')} />
+                          <select id={itemFieldId('unit')} data-testid="item-unit" value={item.unit || ''} onChange={(e) => updateItem(idx, 'unit', e.target.value)} className="field-round w-full text-base font-semibold text-slate-800 outline-none">
+                            <option value="">{bi('揀單位', 'Choose a unit')}</option>
+                            {ORGANIZER_UNIT_OPTIONS.map(unit => <option key={unit.value} value={unit.value}>{uiLang === 'en' ? unit.en : unit.zh}</option>)}
+                            {item.unit && !ORGANIZER_UNIT_OPTIONS.some(unit => unit.value === item.unit) && <option value={String(item.unit)}>{bi(`保留現有單位：${item.unit}`, `Keep existing unit: ${item.unit}`)}</option>}
+                          </select>
                         </div>
                         {item.amountReviewRequired === true && <div>
                           <label htmlFor={itemFieldId('total')} className="text-base font-bold text-slate-700 mb-1.5 block">{bi('核對後行總額', 'Verified line total')}</label>
