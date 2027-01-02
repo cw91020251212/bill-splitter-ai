@@ -30,6 +30,13 @@ url.hash = `data=${Buffer.from(JSON.stringify(items)).toString('base64url')}`;
     const known = cards.nth(0).locator('.unit-select');
     const unknown = cards.nth(1).locator('.unit-select');
     const custom = cards.nth(2).locator('.unit-select');
+    for (let i = 0; i < await cards.count(); i++) {
+      assert.equal(await cards.nth(i).locator('[data-claim-mode="none"]').getAttribute('aria-pressed'), 'true', `new item ${i} starts as not ordered`);
+      assert.equal(await cards.nth(i).locator('[data-claim-mode="none"]').innerText(), '未叫');
+    }
+    await cards.nth(0).locator('[data-claim-mode="personal"]').click();
+    await cards.nth(1).locator('[data-claim-mode="personal"]').click();
+    await cards.nth(2).locator('[data-claim-mode="personal"]').click();
     await cards.nth(1).locator('.qty-input').fill('5');
     assert.equal(await unknown.isDisabled(), true, 'unknown receipt total and unit must not present a nonfunctional selector');
     assert.match(await cards.nth(1).locator('.claim-mode-hint').innerText(), /單據.*總數.*單位.*發起人/);

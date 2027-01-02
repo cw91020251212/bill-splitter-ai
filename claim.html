@@ -614,7 +614,7 @@
           errorTitle: '連結無效', errorDescription: '請索取新連結。',
           personLabel: '你的姓名', namePlaceholder: '例如：阿明', nameHint: '對方認得嘅名',
           items: '賬單項目', preview: '回覆預覽', previewSubtitle: '提交失敗時用。',
-          modeLabel: '點樣分？', modes: { personal: '按單位', shared: '共享', none: '冇叫' },
+          modeLabel: '點樣分？', modes: { personal: '按單位', shared: '共享', none: '未叫' },
           personalHint: '揀單位及數量；留空數量＝1。',
           sharedHint: '留空＝平分；填數字＝份數。', noCallHint: '不收費。',
           qtyPlaceholder: mode => mode === 'shared' ? '留空＝平分' : '留空＝1 單位', qtyLabel: mode => mode === 'shared' ? '共享份數（可留空）' : '數量',
@@ -771,7 +771,7 @@
           id: items[Number(card.querySelector('.qty-input').dataset.itemIndex)]?.id,
           quantity: card.querySelector('.qty-input').value,
           unit: card.querySelector('.unit-select').value,
-          mode: card.dataset.claimMode || 'personal'
+          mode: card.dataset.claimMode || 'none'
         })) };
         try {
           // Only item payloads/drafts are persisted, never codes, passwords or edit tokens.
@@ -808,7 +808,7 @@
             const option = Array.from(select.options).find(entry => entry.value === value.unit && !entry.disabled);
             select.value = option ? option.value : '';
             select.classList.toggle('has-unit', Boolean(select.value));
-            const mode = ['personal', 'shared', 'none'].includes(value.mode) ? value.mode : 'personal';
+            const mode = ['personal', 'shared', 'none'].includes(value.mode) ? value.mode : 'none';
             card.dataset.claimMode = mode;
             syncItemMode(card);
           });
@@ -1009,7 +1009,7 @@
       function renderItems() {
         const savedValues = Array.from(itemList.querySelectorAll('.qty-input'), input => input.value);
         const savedUnits = Array.from(itemList.querySelectorAll('.unit-select'), select => select.value);
-        const savedModes = Array.from(itemList.querySelectorAll('.item-card'), card => card.dataset.claimMode || 'personal');
+        const savedModes = Array.from(itemList.querySelectorAll('.item-card'), card => card.dataset.claimMode || 'none');
         itemList.replaceChildren();
         const text = messages[language];
         itemCount.textContent = text.itemCount(items.length);
@@ -1028,7 +1028,7 @@
             card.append(makeElement('p', 'item-meta', text.total(item.totalQty, unitLabel(item.unit))));
           }
 
-          card.dataset.claimMode = ['personal', 'shared', 'none'].includes(savedModes[index]) ? savedModes[index] : 'personal';
+          card.dataset.claimMode = ['personal', 'shared', 'none'].includes(savedModes[index]) ? savedModes[index] : 'none';
           const modeFieldset = makeElement('fieldset', 'claim-mode-fieldset');
           modeFieldset.append(makeElement('legend', '', text.modeLabel));
           const modeSwitch = makeElement('div', 'claim-mode-switch');
@@ -1111,7 +1111,7 @@
       }
 
       function syncItemMode(card) {
-        const mode = ['personal', 'shared', 'none'].includes(card.dataset.claimMode) ? card.dataset.claimMode : 'personal';
+        const mode = ['personal', 'shared', 'none'].includes(card.dataset.claimMode) ? card.dataset.claimMode : 'none';
         const text = messages[language];
         const input = card.querySelector('.qty-input');
         const unitSelect = card.querySelector('.unit-select');
@@ -1183,7 +1183,7 @@
         authGeneration += 1;
         editToken = ''; authorizedName = ''; editTokenExpiresAt = 0;
         const hasUnsentValues = Array.from(itemList.querySelectorAll('.item-card')).some(card =>
-          card.dataset.claimMode !== 'personal' || Array.from(card.querySelectorAll('.qty-input, .unit-select')).some(input => input.value.trim() !== '')
+          card.dataset.claimMode !== 'none' || Array.from(card.querySelectorAll('.qty-input, .unit-select')).some(input => input.value.trim() !== '')
         );
         restoredEditIntent = normalizeName(nameInput.value) === name && (editingClaim || restoredEditIntent || ((!content.hidden || fillingAnotherName) && hasUnsentValues));
         authOpen = true; authBusy = false; authStatus = null; authResetMode = false; authLegacyMode = false;
@@ -1249,7 +1249,7 @@
         document.getElementById('first-code-row').open = false;
         document.getElementById('first-forgot-code').setAttribute('aria-expanded', 'false');
         if (clearItems) itemList.querySelectorAll('.item-card').forEach(card => {
-          card.dataset.claimMode = 'personal';
+          card.dataset.claimMode = 'none';
           card.querySelector('.qty-input').value = '';
           const select = card.querySelector('.unit-select');
           select.value = ''; select.classList.remove('has-unit');
@@ -1304,7 +1304,7 @@
             const byId = new Map(payload.claims.map(claim => [claim.id, claim]));
             itemList.querySelectorAll('.item-card').forEach((card, index) => {
               const claim = byId.get(items[index].id);
-              card.dataset.claimMode = claim?.mode === 'shared' ? 'shared' : 'personal';
+              card.dataset.claimMode = claim?.mode === 'shared' ? 'shared' : claim ? 'personal' : 'none';
               card.querySelector('.qty-input').value = claim?.mode === 'shared' && claim.shareExplicit !== true ? '' : claim ? String(claim.qty) : '';
               const select = card.querySelector('.unit-select');
               const physical = claim?.unit || claim?.displayUnit || '';
@@ -1406,7 +1406,7 @@
           const displayName = language === 'en' && item.nameEn ? item.nameEn : item.name;
           const safeDisplayName = displayName.replace(/[\r\n=＝]/g, ' ').replace(/\s+/g, ' ').trim();
           const displayNumber = window.ClaimRelay.displayNumber(index);
-          const mode = card.dataset.claimMode || 'personal';
+          const mode = card.dataset.claimMode || 'none';
           const unitSelect = card.querySelector('.unit-select');
           const selectedId = unitSelect.value;
           const selectedDefinition = unitOptions.find(option => option.id === selectedId);

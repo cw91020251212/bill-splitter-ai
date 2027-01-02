@@ -120,7 +120,7 @@ async function openEdit(page) {
 }
 async function waiting(page, revision = true) {
   await visible(page, '#revision-waiting');
-  assert.equal(await page.locator('#revision-waiting-title').innerText(), revision ? '認帳已修改，等候重新結算' : '認帳已提交，等候結算');
+  assert.equal(await page.locator('#revision-waiting-title').innerText(), revision ? '已修改，等候結算' : '已提交，等候結算');
   await hidden(page, 'iframe.same-link-result', 'old ready result must stay hidden while pending');
   await hidden(page, '#claim-content');
   await hidden(page, '#submit-dock');
@@ -469,19 +469,58 @@ async function blockedEdit(page) {
       assert.equal(state.posts.length, 0);
     });
 
+    await run('new claims default to no order; chosen personal/shared modes survive submission and reload', async state => {
+      const { page, room } = state;
+      state.mode = 'pending';
+      await page.goto(state.url, { waitUntil: 'domcontentloaded' });
+      await visible(page, '#claim-content');
+      await page.setViewportSize({ width: 320, height: 844 });
+      const cards = page.locator('.item-card');
+      for (let i = 0; i < await cards.count(); i++) {
+        assert.equal(await cards.nth(i).locator('[data-claim-mode="none"]').getAttribute('aria-pressed'), 'true', `new item ${i} starts as not ordered`);
+        assert.equal(await cards.nth(i).locator('[data-claim-mode="none"]').innerText(), '未叫');
+      }
+      await cards.nth(0).locator('[data-claim-mode="personal"]').click();
+      await page.locator('#qty-0').fill('2');
+      await page.locator('#unit-0').selectOption('cup');
+      await cards.nth(1).locator('[data-claim-mode="shared"]').click();
+      await page.locator('#person-name').fill(PERSON);
+      await page.locator('#submit-button').click();
+      await waiting(page, false);
+      assert.deepEqual(state.posts[0].payload.claims, [
+        { id: '01', qty: 2, unit: '杯' },
+        { id: '02', qty: 0, unit: '', mode: 'shared', shareExplicit: false }
+      ]);
+      let saved = await stored(page, room);
+      assert.deepEqual(saved.fields.values.map(value => value.mode), ['personal', 'shared']);
+      assert.equal(saved.pending.payload.name, PERSON);
+      assert.equal(saved.submitted.name, PERSON);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await waiting(page, false);
+      saved = await stored(page, room);
+      assert.deepEqual(saved.fields.values.map(value => value.mode), ['personal', 'shared'], 'reload keeps the saved choices');
+      await page.locator('#edit-claim-again').click();
+      await confirmEdit(page);
+      assert.equal(await cards.nth(0).locator('[data-claim-mode="personal"]').getAttribute('aria-pressed'), 'true');
+      assert.equal(await cards.nth(1).locator('[data-claim-mode="shared"]').getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('#qty-0').inputValue(), '2');
+      assert.equal(await page.locator('#qty-1').inputValue(), '', 'shared remainder stays blank after restore');
+    });
+
     await run('first submit pending persists; editing works before any result; draft does not auto-publish', async state => {
       const { page, room } = state;
       state.mode = 'pending';
       await page.goto(state.url, { waitUntil: 'domcontentloaded' });
       await visible(page, '#claim-content');
+      await page.locator('.item-card').nth(0).locator('[data-claim-mode="personal"]').click();
+      await page.locator('.item-card').nth(1).locator('[data-claim-mode="shared"]').click();
       await page.locator('#person-name').fill(PERSON);
       await page.locator('#qty-0').fill('2');
       await page.locator('#unit-0').selectOption('cup');
       await page.locator('#qty-1').fill('0.5');
-      await page.locator('#unit-1').selectOption('piece');
       await page.locator('#submit-button').click();
       await waiting(page, false);
-      assert.deepEqual(state.posts[0].payload, { v: 1, name: PERSON, claims: [{ id: '01', qty: 2, unit: '杯', displayUnit: '' }, { id: '02', qty: 0.5, unit: '', displayUnit: '件' }] });
+      assert.deepEqual(state.posts[0].payload, { v: 1, name: PERSON, claims: [{ id: '01', qty: 2, unit: '杯' }, { id: '02', qty: 0.5, unit: '', mode: 'shared', shareExplicit: true }] });
       await page.reload({ waitUntil: 'domcontentloaded' });
       await waiting(page, false);
       await page.locator('#edit-claim-again').click();
@@ -489,7 +528,8 @@ async function blockedEdit(page) {
       assert.equal(await page.locator('#person-name').evaluate(node => node.readOnly), true);
       assert.equal(await page.locator('#qty-0').inputValue(), '2');
       assert.equal(await page.locator('#qty-1').inputValue(), '0.5');
-      assert.equal(await page.locator('#unit-1').inputValue(), 'piece');
+      assert.equal(await page.locator('#unit-1').inputValue(), '');
+      assert.equal(await page.locator('.item-card').nth(1).locator('[data-claim-mode="shared"]').getAttribute('aria-pressed'), 'true');
       assert.equal(await page.locator('#submit-button').isDisabled(), true);
       await page.locator('#qty-0').fill('2.75');
       await page.reload({ waitUntil: 'domcontentloaded' });
