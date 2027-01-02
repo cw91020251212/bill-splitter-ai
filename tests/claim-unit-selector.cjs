@@ -37,6 +37,16 @@ url.hash = `data=${Buffer.from(JSON.stringify(items)).toString('base64url')}`;
     assert.equal(await cards.nth(4).locator('.unit-select').isDisabled(), true, 'quantity alone cannot establish a unit');
     assert.equal(await known.isEnabled(), true, 'confirmed unit is selectable');
     assert.notEqual(await known.evaluate(el => getComputedStyle(el).color), 'rgba(0, 0, 0, 0)', 'unselected unit prompt is visible');
+    await page.setViewportSize({ width: 320, height: 844 });
+    async function promptFits() {
+      return known.evaluate(el => {
+        const style = getComputedStyle(el);
+        const canvas = document.createElement('canvas').getContext('2d');
+        canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        return canvas.measureText(el.options[0].label).width <= el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      });
+    }
+    assert.equal(await promptFits(), true, 'Chinese unit prompt fits a 320px mobile screen');
     assert.equal(await known.locator('option[value="cup"]').isEnabled(), true);
     assert.equal(await known.locator('option[value="bowl"]').isDisabled(), true, 'mismatched units stay disabled');
     await known.selectOption('cup');
@@ -52,6 +62,7 @@ url.hash = `data=${Buffer.from(JSON.stringify(items)).toString('base64url')}`;
     assert.equal(await known.inputValue(), 'cup', 'language switch preserves unit selection');
     assert.equal(await custom.inputValue(), 'receipt');
     assert.equal(await unknown.isDisabled(), true);
+    assert.equal(await promptFits(), true, 'English unit prompt fits a 320px mobile screen');
     await cards.nth(1).locator('[data-claim-mode="personal"]').click();
     assert.match(await cards.nth(1).locator('.claim-mode-hint').innerText(), /receipt total or unit is missing.*organizer/i);
     console.log('PASS: known and custom units selectable; unavailable data explained; shared mode and language change work');
