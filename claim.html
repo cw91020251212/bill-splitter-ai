@@ -257,7 +257,6 @@
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%23326fae' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
       background-repeat: no-repeat; background-position: right 10px center; cursor: pointer;
     }
-    .unit-select:not(.has-unit) { color: transparent; }
     .unit-select.has-unit { width: 100%; min-width: 0; }
     .unit-select:focus-visible { outline: 3px solid rgba(50,111,174,.2); outline-offset: 1px; }
     .unit-select option { color: var(--ink); background: #fff; }
@@ -620,7 +619,7 @@
           sharedHint: '留空＝平分；填數字＝份數。', noCallHint: '不收費。',
           qtyPlaceholder: mode => mode === 'shared' ? '留空＝平分' : '留空＝1 單位', qtyLabel: mode => mode === 'shared' ? '共享份數（可留空）' : '數量',
           chooseUnit: '請揀單位或共享。', sharedZero: '填正數，或留空平分。', sharedNoUnit: '共享只填份數。',
-          personalUnavailable: '請選共享。',
+          personalUnavailable: '單據未有總數或單位；請選共享，或請發起人補填後重新分享連結。',
           examplesTitle: '例子', exampleUnit: '3 杯奶茶：填 2 杯＝認 2 杯。',
           exampleShared: '共享留空＝平分；填 2＝兩份。',
           unitField: '單位', sessionNote: '結果會顯示喺同一連結。',
@@ -668,7 +667,7 @@
           sharedHint: 'Blank = equal split; number = shares.', noCallHint: 'No charge.',
           qtyPlaceholder: mode => mode === 'shared' ? 'Blank = equal' : 'Blank = 1 unit', qtyLabel: mode => mode === 'shared' ? 'Shares (optional)' : 'Quantity',
           chooseUnit: 'Choose an actual unit, or switch to Shared.', sharedZero: 'Enter a positive share, or leave it blank for an equal split. Choose Didn’t order to pay nothing.', sharedNoUnit: 'Shared claims do not use a unit; enter a share only.',
-          personalUnavailable: 'No checked physical quantity is available. Choose Shared or add unit details first.',
+          personalUnavailable: 'The receipt total or unit is missing. Choose Shared, or ask the organizer to add both and resend the link.',
           examplesTitle: 'Examples', exampleUnit: '3 drinks: enter 2 cups to claim 2.',
           exampleShared: 'Leave blank to split equally; enter 2 for two shares.',
           unitField: 'Unit', sessionNote: 'Results appear on this link.',
@@ -1121,7 +1120,7 @@
         card.querySelector('.qty-label').textContent = text.qtyLabel(mode);
         input.placeholder = text.qtyPlaceholder(mode);
         input.disabled = mode === 'none';
-        unitSelect.disabled = mode !== 'personal';
+        unitSelect.disabled = mode !== 'personal' || !item.totalQty || !item.unit;
         const pickerTrigger = card.querySelector('.qty-picker-trigger');
         pickerTrigger.disabled = mode === 'none';
         const hint = card.querySelector('.claim-mode-hint');
