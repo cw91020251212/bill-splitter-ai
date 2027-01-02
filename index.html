@@ -1601,6 +1601,7 @@ The reply is incomplete if it ends at the JSON object or the closing code fence.
 
       const [kbOpen, setKbOpen] = useState(false);
       const [statusExpanded, setStatusExpanded] = useState(false);
+      const [interactiveGuideEnabled, setInteractiveGuideEnabled] = useState(() => readUiDisclosure('interactive-guide-r1', true));
       const [isOnline, setIsOnline] = useState(navigator.onLine);
 
       const [draftReady, setDraftReady] = useState(tutorialDemo);
@@ -5072,7 +5073,7 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
       }, [isOnline, uploadError, lastImageData, apiKey, step, showSettings, showTutorial, showHistory, payer, items, friendsReplies, manualClaimsEnabled, claimInfo, reconciliation, isAnalyzing, progressText, currency, detectedCurrency, exchangeRate, stepError, uiLang]);
 
       const StatusBar = ({ statuses, expanded, setExpanded, kbOpen }) => {
-          const visibleStatuses = statuses.filter(status => status.level <= 3);
+          const visibleStatuses = statuses.filter(status => interactiveGuideEnabled || status.level <= 3);
           if (!visibleStatuses.length) return null;
           const top = visibleStatuses[0];
 
@@ -5088,22 +5089,18 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
 
           return (
               <React.Fragment>
-                  {/* 小巧底欄 (撳一下會彈出視窗) */}
-                  <div data-testid="status-compact-region" aria-live="polite" className={`fixed bottom-0 left-0 right-0 z-30 border-t ${TONE.bg} ${TONE.border} shadow-[0_-2px_10px_rgba(0,0,0,0.05)] transition-all`} style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-                    <button type="button" data-testid="status-bar-toggle" disabled={tutorialDemo} aria-expanded={expanded} aria-controls={expanded ? 'status-detail-dialog' : undefined} aria-label={bi(`展開系統提示：${top.main}`, `Expand status: ${top.main}`)} onClick={() => setExpanded(true)} style={{ minHeight: '44px' }} className="min-h-[44px] w-full text-left hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-700">
-                      <div className={`flex items-center gap-2.5 px-3 ${kbOpen ? 'py-1.5' : 'py-2'}`}>
-                          <span className="shrink-0 text-sm leading-none">{TONE.dot}</span>
-                          <div className="flex-1 min-w-0">
-                              <div className={`font-bold text-sm leading-tight line-clamp-1 ${TONE.text}`}>
-                                  {tr(top.main)} {visibleStatuses.length > 1 && <span className="opacity-70 ml-1">(+{visibleStatuses.length - 1})</span>}
-                              </div>
-                              {!kbOpen && top.sub && (<div className="text-sm text-slate-600 font-medium mt-0.5 leading-tight line-clamp-1">{tr(top.sub)}</div>)}
-                          </div>
-                          {!kbOpen && (
-                              <div className="shrink-0 text-sm font-bold text-slate-600 bg-white/80 px-2 py-1 rounded-md border border-slate-500 shadow-sm">{bi('詳情', 'Details')}</div>
-                          )}
-                      </div>
-                    </button>
+                  {/* Keep one live, actionable guide in the existing status bar. */}
+                  <div data-testid="status-compact-region" aria-live="polite" aria-label={interactiveGuideEnabled ? bi('分帳流程互動引導', 'Bill workflow guide') : undefined} className={`fixed bottom-0 left-0 right-0 z-30 border-t ${TONE.bg} ${TONE.border} shadow-[0_-2px_10px_rgba(0,0,0,0.05)] transition-all`} style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+                    <div data-testid={interactiveGuideEnabled ? 'interactive-guide' : undefined} data-step={interactiveGuideEnabled ? step : undefined} className={`mx-auto flex max-w-2xl items-center gap-2 px-3 ${kbOpen ? 'py-1' : 'py-2'}`}>
+                      <span className="shrink-0 text-sm leading-none" aria-hidden="true">{TONE.dot}</span>
+                      <button type="button" data-testid="status-bar-toggle" disabled={tutorialDemo} aria-expanded={expanded} aria-controls={expanded ? 'status-detail-dialog' : undefined} aria-label={bi(`展開系統提示：${top.main}`, `Expand status: ${top.main}`)} onClick={() => setExpanded(true)} style={{ minHeight: '44px' }} className="min-w-0 flex-1 text-left hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-700">
+                        {interactiveGuideEnabled && <span className="block text-xs font-bold text-slate-600">{bi('互動引導 · 下一步', 'Guided next step')}</span>}
+                        <span className={`block font-bold text-sm leading-tight ${TONE.text}`}>{tr(top.main)} {visibleStatuses.length > 1 && <span className="opacity-70 ml-1">(+{visibleStatuses.length - 1})</span>}</span>
+                        {!kbOpen && top.sub && <span className="mt-0.5 block text-sm font-medium leading-tight text-slate-700">{tr(top.sub)}</span>}
+                      </button>
+                      {interactiveGuideEnabled && top.action && <button type="button" data-testid="interactive-guide-action" onClick={() => { top.action.run(); setExpanded(false); }} style={{ minHeight: '44px' }} className="shrink-0 rounded-lg border border-blue-700 bg-white px-2.5 py-2 text-sm font-bold text-blue-900 shadow-sm hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-800">{tr(top.action.label)} →</button>}
+                      {!kbOpen && <span className="hidden shrink-0 text-xs font-bold text-slate-600 sm:inline">{bi('提示', 'Guide')}</span>}
+                    </div>
                   </div>
 
                   {/* 彈出視窗 (Modal) - 顯示完整文字，不截斷 */}
@@ -6481,6 +6478,19 @@ ${isTextInput ? '以下是一份已翻譯的收據文字（沒有圖片附件）
                <div className="space-y-6 animate-in fade-in duration-300">
                   <h2 className="text-2xl font-bold flex items-center gap-2 text-slate-800"><Icon path={icons.settings} className="settings-mark"/>{tr(" 系統設定")}</h2>
                   <Card><LanguageSwitch value={uiLang} onChange={changeUiLanguage} /></Card>
+                  <Card data-testid="interactive-guide-settings">
+                    <label htmlFor="interactive-guide-toggle" className="flex cursor-pointer items-start gap-3">
+                      <input id="interactive-guide-toggle" data-testid="interactive-guide-toggle" type="checkbox" checked={interactiveGuideEnabled} onChange={event => {
+                        const enabled = event.target.checked;
+                        setInteractiveGuideEnabled(enabled);
+                        if (!tutorialDemo) writeUiDisclosure('interactive-guide-r1', enabled);
+                      }} className="mt-1 h-5 w-5 shrink-0 rounded text-brand-600 focus:ring-brand-500" />
+                      <span>
+                        <span className="block text-base font-bold text-slate-800">{bi('分帳流程互動引導', 'Bill workflow guide')}</span>
+                        <span className="mt-1 block text-sm leading-relaxed text-slate-700">{bi('預設開啟；底部會指出目前要做的事，並可直接前往相關位置。選擇會保存在此瀏覽器。', 'On by default. The bottom prompt shows what to do next and can take you to the relevant control. Your choice is saved in this browser.')}</span>
+                      </span>
+                    </label>
+                  </Card>
                   <Card>
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <Label className="text-base !mb-0">{tr("API 服務供應商")}</Label>
